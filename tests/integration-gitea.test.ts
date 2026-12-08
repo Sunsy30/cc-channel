@@ -1,14 +1,14 @@
-import { describe, test, beforeEach, after } from 'node:test'
+import {describe, test, beforeEach, afterAll} from 'vitest'
 import assert from 'node:assert/strict'
-import { createHmac } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
-import { createWebhookHandler } from '../lib/handler.js'
-import { clearDedup } from '../lib/webhook.js'
-import { giteaForge } from '../lib/forges/gitea.js'
-import type { Config } from '../lib/config.js'
+import {createHmac} from 'node:crypto'
+import {readFileSync} from 'node:fs'
+import {join, dirname} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {createServer, type IncomingMessage, type ServerResponse} from 'node:http'
+import {createWebhookHandler} from '../lib/handler.js'
+import {clearDedup} from '../lib/webhook.js'
+import {giteaForge} from '../lib/forges/gitea.js'
+import type {Config} from '../lib/config.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const SECRET = 'gitea-integration-secret'
@@ -19,13 +19,13 @@ function sign(payload: string): string {
 }
 
 function createMockMcp() {
-  const notifications: Array<{ method: string; params: any }> = []
+  const notifications: Array<{method: string; params: any}> = []
   return {
     notifications,
-    notification(msg: { method: string; params: any }) {
+    notification(msg: {method: string; params: any}) {
       notifications.push(msg)
       return Promise.resolve()
-    },
+    }
   }
 }
 
@@ -39,7 +39,7 @@ const testConfig: Config = {
   reconcileBranches: ['develop'],
   giteaUrl: 'https://gitea.example.com',
   giteaToken: null,
-  conclusions: null,
+  conclusions: null
 }
 
 function readBody(req: IncomingMessage): Promise<string> {
@@ -64,7 +64,7 @@ const testServer = createServer(async (req: IncomingMessage, res: ServerResponse
         if (typeof value === 'string') headers.set(key, value)
         else if (Array.isArray(value)) for (const v of value) headers.append(key, v)
       }
-      const webReq = new Request(url.href, { method: 'POST', headers, body })
+      const webReq = new Request(url.href, {method: 'POST', headers, body})
       const webRes = await handleWebhook(webReq)
       res.writeHead(webRes.status)
       res.end(await webRes.text())
@@ -79,11 +79,14 @@ const testServer = createServer(async (req: IncomingMessage, res: ServerResponse
 })
 
 await new Promise<void>(resolve => testServer.listen(0, '127.0.0.1', resolve))
-const addr = testServer.address() as { port: number }
+const addr = testServer.address() as {port: number}
 const BASE_URL = `http://127.0.0.1:${addr.port}`
 
 describe('integration: Gitea webhook pipeline', () => {
-  after(() => { testServer.close() })
+  afterAll(async () => {
+    testServer.closeAllConnections()
+    await new Promise<void>(resolve => testServer.close(() => resolve()))
+  })
 
   beforeEach(() => {
     clearDedup()
@@ -101,8 +104,8 @@ describe('integration: Gitea webhook pipeline', () => {
         'Content-Type': 'application/json',
         'x-gitea-signature': signature,
         'x-gitea-event': 'workflow_run',
-        'x-gitea-delivery': 'gitea-int-1',
-      },
+        'x-gitea-delivery': 'gitea-int-1'
+      }
     })
 
     assert.strictEqual(res.status, 200)
@@ -126,8 +129,8 @@ describe('integration: Gitea webhook pipeline', () => {
         'Content-Type': 'application/json',
         'x-gitea-signature': '0000000000000000000000000000000000000000000000000000000000000000',
         'x-gitea-event': 'workflow_run',
-        'x-gitea-delivery': 'gitea-int-2',
-      },
+        'x-gitea-delivery': 'gitea-int-2'
+      }
     })
 
     assert.strictEqual(res.status, 403)
@@ -143,8 +146,8 @@ describe('integration: Gitea webhook pipeline', () => {
       headers: {
         'Content-Type': 'application/json',
         'x-gitea-event': 'workflow_run',
-        'x-gitea-delivery': 'gitea-int-3',
-      },
+        'x-gitea-delivery': 'gitea-int-3'
+      }
     })
 
     assert.strictEqual(res.status, 403)
@@ -162,8 +165,8 @@ describe('integration: Gitea webhook pipeline', () => {
         'Content-Type': 'application/json',
         'x-gitea-signature': signature,
         'x-gitea-event': 'push',
-        'x-gitea-delivery': 'gitea-int-4',
-      },
+        'x-gitea-delivery': 'gitea-int-4'
+      }
     })
 
     assert.strictEqual(res.status, 200)
@@ -182,8 +185,8 @@ describe('integration: Gitea webhook pipeline', () => {
         'Content-Type': 'application/json',
         'x-gitea-signature': signature,
         'x-gitea-event': 'workflow_run',
-        'x-gitea-delivery': 'gitea-int-5',
-      },
+        'x-gitea-delivery': 'gitea-int-5'
+      }
     })
 
     assert.strictEqual(res.status, 200)

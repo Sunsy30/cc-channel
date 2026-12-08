@@ -1,10 +1,8 @@
-import { timingSafeEqual } from 'node:crypto'
-import type { Forge } from '../forge.js'
-import type { ParseResult, WebhookEvent } from '../webhook.js'
-import type { Config } from '../config.js'
-import { runCommand } from '../exec.js'
-
-const TERMINAL_STATES = new Set(['success', 'failed', 'canceled', 'skipped'])
+import {timingSafeEqual} from 'node:crypto'
+import type {Forge} from '../forge.js'
+import type {ParseResult, WebhookEvent} from '../webhook.js'
+import type {Config} from '../config.js'
+import {runCommand} from '../exec.js'
 
 export const gitlabForge: Forge = {
   name: 'gitlab',
@@ -33,26 +31,26 @@ export const gitlabForge: Forge = {
     try {
       payload = JSON.parse(body)
     } catch (e) {
-      return { type: 'malformed', reason: `Invalid JSON: ${(e as Error).message}` }
+      return {type: 'malformed', reason: `Invalid JSON: ${(e as Error).message}`}
     }
 
     if (!payload || typeof payload !== 'object') {
-      return { type: 'malformed', reason: 'Payload is not an object' }
+      return {type: 'malformed', reason: 'Payload is not an object'}
     }
 
     // Only Pipeline Hook events are relevant
     if (eventType !== 'Pipeline Hook') {
-      return { type: 'irrelevant' }
+      return {type: 'irrelevant'}
     }
 
     const attrs = payload.object_attributes
     if (!attrs || typeof attrs !== 'object') {
-      return { type: 'malformed', reason: 'Missing object_attributes' }
+      return {type: 'malformed', reason: 'Missing object_attributes'}
     }
 
     const project = payload.project
     if (!project || typeof project !== 'object' || typeof project.path_with_namespace !== 'string') {
-      return { type: 'malformed', reason: 'Missing project.path_with_namespace' }
+      return {type: 'malformed', reason: 'Missing project.path_with_namespace'}
     }
 
     // Synthetic delivery ID: includes status so different state transitions aren't deduped
@@ -61,9 +59,7 @@ export const gitlabForge: Forge = {
     const deliveryId = `gitlab-${projectId}-${pipelineId}-${attrs.status}`
 
     // Construct run URL from project web_url + pipeline ID
-    const runUrl = project.web_url
-      ? `${project.web_url}/-/pipelines/${attrs.id}`
-      : ''
+    const runUrl = project.web_url ? `${project.web_url}/-/pipelines/${attrs.id}` : ''
 
     return {
       type: 'event',
@@ -77,8 +73,8 @@ export const gitlabForge: Forge = {
         commitAuthor: payload.commit?.author?.name ?? null,
         runUrl,
         runId: attrs.id ?? 0,
-        repoFullName: project.path_with_namespace,
-      },
+        repoFullName: project.path_with_namespace
+      }
     }
   },
 
@@ -94,7 +90,9 @@ export const gitlabForge: Forge = {
 
       if (!output) {
         const target = repo ?? 'current directory'
-        console.error(`[ci-channel] Startup reconciliation: could not check ${target} branch "${branch}" (glab unavailable or timed out)`)
+        console.error(
+          `[ci-channel] Startup reconciliation: could not check ${target} branch "${branch}" (glab unavailable or timed out)`
+        )
         continue
       }
 
@@ -121,7 +119,7 @@ export const gitlabForge: Forge = {
         commitAuthor: null,
         runUrl: pipeline.web_url ?? '',
         runId: pipeline.id ?? 0,
-        repoFullName: repo ?? '',
+        repoFullName: repo ?? ''
       }
     }
 
@@ -133,7 +131,7 @@ export const gitlabForge: Forge = {
     const encodedPath = encodeURIComponent(repoFullName)
     const output = await runCommand(
       ['glab', 'api', `/projects/${encodedPath}/pipelines/${runId}/jobs`, '--per-page', '100'],
-      3000,
+      3000
     )
 
     if (!output) return null
@@ -153,5 +151,5 @@ export const gitlabForge: Forge = {
       .filter(Boolean)
 
     return failedNames.length > 0 ? failedNames : null
-  },
+  }
 }

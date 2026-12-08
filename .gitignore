@@ -1,6 +1,8 @@
 node_modules/
 dist/
 bun.lock
+package-lock.json
+npm-shrinkwrap.json
 
 # Environment / secrets
 .env
@@ -20,3 +22,10 @@ Thumbs.db
 
 # Temp
 tmp/
+
+coverage/
+.packed/
+*.log
+
+# Local-only helper scripts and notes
+.local/

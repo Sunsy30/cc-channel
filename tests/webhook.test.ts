@@ -1,8 +1,15 @@
-import { describe, test, beforeEach } from 'node:test'
+import {describe, test, beforeEach} from 'vitest'
 import assert from 'node:assert/strict'
-import { createHmac } from 'node:crypto'
-import { githubForge } from '../lib/forges/github.js'
-import { isDuplicate, clearDedup, isRepoAllowed, isWorkflowAllowed, isConclusionAllowed, normalizeConclusion } from '../lib/webhook.js'
+import {createHmac} from 'node:crypto'
+import {githubForge} from '../lib/forges/github.js'
+import {
+  isDuplicate,
+  clearDedup,
+  isRepoAllowed,
+  isWorkflowAllowed,
+  isConclusionAllowed,
+  normalizeConclusion
+} from '../lib/webhook.js'
 
 const SECRET = 'test-secret-key'
 
@@ -16,7 +23,9 @@ function makeHeaders(extra: Record<string, string> = {}): Headers {
   return h
 }
 
-function makeFailurePayload(overrides: { workflow_run?: Record<string, any>; repository?: Record<string, any> } = {}): string {
+function makeFailurePayload(
+  overrides: {workflow_run?: Record<string, any>; repository?: Record<string, any>} = {}
+): string {
   return JSON.stringify({
     action: 'completed',
     workflow_run: {
@@ -28,14 +37,14 @@ function makeFailurePayload(overrides: { workflow_run?: Record<string, any>; rep
       conclusion: 'failure',
       head_commit: {
         message: 'fix: widget alignment',
-        author: { name: 'waleedkadous' },
+        author: {name: 'waleedkadous'}
       },
-      ...(overrides.workflow_run ?? {}),
+      ...(overrides.workflow_run ?? {})
     },
     repository: {
       full_name: 'owner/repo',
-      ...(overrides.repository ?? {}),
-    },
+      ...(overrides.repository ?? {})
+    }
   })
 }
 
@@ -43,12 +52,19 @@ describe('githubForge.validateSignature', () => {
   test('accepts valid signature', () => {
     const payload = '{"test": true}'
     const sig = sign(payload)
-    assert.strictEqual(githubForge.validateSignature(payload, makeHeaders({ 'x-hub-signature-256': sig }), SECRET), true)
+    assert.strictEqual(githubForge.validateSignature(payload, makeHeaders({'x-hub-signature-256': sig}), SECRET), true)
   })
 
   test('rejects invalid signature', () => {
     const payload = '{"test": true}'
-    assert.strictEqual(githubForge.validateSignature(payload, makeHeaders({ 'x-hub-signature-256': 'sha256=deadbeef00000000000000000000000000000000000000000000000000000000' }), SECRET), false)
+    assert.strictEqual(
+      githubForge.validateSignature(
+        payload,
+        makeHeaders({'x-hub-signature-256': 'sha256=deadbeef00000000000000000000000000000000000000000000000000000000'}),
+        SECRET
+      ),
+      false
+    )
   })
 
   test('rejects null signature', () => {
@@ -56,17 +72,26 @@ describe('githubForge.validateSignature', () => {
   })
 
   test('rejects signature without sha256= prefix', () => {
-    assert.strictEqual(githubForge.validateSignature('payload', makeHeaders({ 'x-hub-signature-256': 'invalid-format' }), SECRET), false)
+    assert.strictEqual(
+      githubForge.validateSignature('payload', makeHeaders({'x-hub-signature-256': 'invalid-format'}), SECRET),
+      false
+    )
   })
 
   test('rejects tampered payload', () => {
     const payload = '{"test": true}'
     const sig = sign(payload)
-    assert.strictEqual(githubForge.validateSignature('{"test": false}', makeHeaders({ 'x-hub-signature-256': sig }), SECRET), false)
+    assert.strictEqual(
+      githubForge.validateSignature('{"test": false}', makeHeaders({'x-hub-signature-256': sig}), SECRET),
+      false
+    )
   })
 
   test('rejects signature with wrong length', () => {
-    assert.strictEqual(githubForge.validateSignature('payload', makeHeaders({ 'x-hub-signature-256': 'sha256=short' }), SECRET), false)
+    assert.strictEqual(
+      githubForge.validateSignature('payload', makeHeaders({'x-hub-signature-256': 'sha256=short'}), SECRET),
+      false
+    )
   })
 })
 
@@ -74,8 +99,8 @@ describe('githubForge.parseWebhookEvent', () => {
   test('parses failure event correctly', () => {
     const body = makeFailurePayload()
     const result = githubForge.parseWebhookEvent(
-      makeHeaders({ 'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-1' }),
-      body,
+      makeHeaders({'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-1'}),
+      body
     )
 
     assert.strictEqual(result.type, 'event')
@@ -93,10 +118,10 @@ describe('githubForge.parseWebhookEvent', () => {
   })
 
   test('returns event for success conclusion (all completions processed)', () => {
-    const body = makeFailurePayload({ workflow_run: { conclusion: 'success' } })
+    const body = makeFailurePayload({workflow_run: {conclusion: 'success'}})
     const result = githubForge.parseWebhookEvent(
-      makeHeaders({ 'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-2' }),
-      body,
+      makeHeaders({'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-2'}),
+      body
     )
     assert.strictEqual(result.type, 'event')
     if (result.type === 'event') {
@@ -105,31 +130,35 @@ describe('githubForge.parseWebhookEvent', () => {
   })
 
   test('returns event for non-completed action', () => {
-    const body = JSON.stringify({ action: 'requested', workflow_run: { conclusion: 'failure' }, repository: { full_name: 'o/r' } })
+    const body = JSON.stringify({
+      action: 'requested',
+      workflow_run: {conclusion: 'failure'},
+      repository: {full_name: 'o/r'}
+    })
     const result = githubForge.parseWebhookEvent(
-      makeHeaders({ 'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-3' }),
-      body,
+      makeHeaders({'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-3'}),
+      body
     )
     assert.strictEqual(result.type, 'event')
   })
 
   test('returns irrelevant for non-workflow_run event with valid JSON', () => {
     const result = githubForge.parseWebhookEvent(
-      makeHeaders({ 'x-github-event': 'push', 'x-github-delivery': 'delivery-4' }),
-      '{"ref": "refs/heads/main"}',
+      makeHeaders({'x-github-event': 'push', 'x-github-delivery': 'delivery-4'}),
+      '{"ref": "refs/heads/main"}'
     )
     assert.strictEqual(result.type, 'irrelevant')
   })
 
   test('returns irrelevant for missing event type with valid JSON', () => {
-    const result = githubForge.parseWebhookEvent(makeHeaders({ 'x-github-delivery': 'delivery-5' }), '{}')
+    const result = githubForge.parseWebhookEvent(makeHeaders({'x-github-delivery': 'delivery-5'}), '{}')
     assert.strictEqual(result.type, 'irrelevant')
   })
 
   test('returns malformed for invalid JSON on workflow_run event', () => {
     const result = githubForge.parseWebhookEvent(
-      makeHeaders({ 'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-6' }),
-      'not json{{{',
+      makeHeaders({'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-6'}),
+      'not json{{{'
     )
     assert.strictEqual(result.type, 'malformed')
     if (result.type === 'malformed') {
@@ -139,24 +168,24 @@ describe('githubForge.parseWebhookEvent', () => {
 
   test('returns malformed for invalid JSON on non-workflow_run event', () => {
     const result = githubForge.parseWebhookEvent(
-      makeHeaders({ 'x-github-event': 'push', 'x-github-delivery': 'delivery-6b' }),
-      'not valid json',
+      makeHeaders({'x-github-event': 'push', 'x-github-delivery': 'delivery-6b'}),
+      'not valid json'
     )
     assert.strictEqual(result.type, 'malformed')
   })
 
   test('returns malformed for non-object payload', () => {
     const result = githubForge.parseWebhookEvent(
-      makeHeaders({ 'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-7' }),
-      '"just a string"',
+      makeHeaders({'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-7'}),
+      '"just a string"'
     )
     assert.strictEqual(result.type, 'malformed')
   })
 
   test('passes through missing workflow_run with fallbacks', () => {
     const result = githubForge.parseWebhookEvent(
-      makeHeaders({ 'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-8' }),
-      '{"action": "completed"}',
+      makeHeaders({'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-8'}),
+      '{"action": "completed"}'
     )
     assert.strictEqual(result.type, 'event')
     if (result.type === 'event') {
@@ -168,22 +197,22 @@ describe('githubForge.parseWebhookEvent', () => {
   test('passes through missing repository.full_name with fallback', () => {
     const body = JSON.stringify({
       action: 'completed',
-      workflow_run: { conclusion: 'failure', id: 1, name: 'test' },
-      repository: {},
+      workflow_run: {conclusion: 'failure', id: 1, name: 'test'},
+      repository: {}
     })
     const result = githubForge.parseWebhookEvent(
-      makeHeaders({ 'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-9' }),
-      body,
+      makeHeaders({'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-9'}),
+      body
     )
     assert.strictEqual(result.type, 'event')
     if (result.type === 'event') assert.strictEqual(result.event.repoFullName, 'unknown')
   })
 
   test('handles missing head_commit gracefully', () => {
-    const body = makeFailurePayload({ workflow_run: { head_commit: undefined } })
+    const body = makeFailurePayload({workflow_run: {head_commit: undefined}})
     const result = githubForge.parseWebhookEvent(
-      makeHeaders({ 'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-10' }),
-      body,
+      makeHeaders({'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-10'}),
+      body
     )
 
     assert.strictEqual(result.type, 'event')
@@ -193,10 +222,10 @@ describe('githubForge.parseWebhookEvent', () => {
   })
 
   test('handles missing head_commit.author gracefully', () => {
-    const body = makeFailurePayload({ workflow_run: { head_commit: { message: 'test' } } })
+    const body = makeFailurePayload({workflow_run: {head_commit: {message: 'test'}}})
     const result = githubForge.parseWebhookEvent(
-      makeHeaders({ 'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-11' }),
-      body,
+      makeHeaders({'x-github-event': 'workflow_run', 'x-github-delivery': 'delivery-11'}),
+      body
     )
 
     assert.strictEqual(result.type, 'event')

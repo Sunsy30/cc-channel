@@ -8,13 +8,13 @@
  * via JSON-RPC over stdin/stdout, sends a webhook via HTTP, and verifies
  * the notification arrives on stdout without the connection dropping.
  */
-import { describe, test, afterEach } from 'node:test'
+import {describe, test, afterEach} from 'vitest'
 import assert from 'node:assert/strict'
-import { spawn, type ChildProcess } from 'node:child_process'
-import { createHmac } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import {spawn, type ChildProcess} from 'node:child_process'
+import {createHmac} from 'node:crypto'
+import {readFileSync} from 'node:fs'
+import {join, dirname} from 'node:path'
+import {fileURLToPath} from 'node:url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const PLUGIN_DIR = join(__dirname, '..')
@@ -41,7 +41,7 @@ function waitForStderr(proc: ChildProcess, pattern: RegExp, timeoutMs: number): 
     const timer = setTimeout(() => reject(new Error(`Timeout waiting for stderr pattern: ${pattern}`)), timeoutMs)
     proc.stderr!.on('data', function handler(chunk: Buffer) {
       const text = chunk.toString()
-      const match = text.match(pattern)
+      const match = pattern.exec(text)
       if (match) {
         clearTimeout(timer)
         proc.stderr!.off('data', handler)
@@ -60,27 +60,29 @@ describe('stdio lifecycle (regression for #457)', () => {
 
   afterEach(() => {
     if (serverProc) {
-      try { serverProc.kill() } catch {}
+      try {
+        serverProc.kill()
+      } catch {}
       serverProc = null
     }
   })
 
-  test('server stays connected and delivers notifications via stdio', { timeout: 30000 }, async () => {
+  test('server stays connected and delivers notifications via stdio', async () => {
     // Start the server under Node.js (tsx)
-    serverProc = spawn('npx', ['tsx', 'server.ts'], {
+    serverProc = spawn(process.execPath, ['--import', 'tsx/esm', 'server.ts'], {
       cwd: PLUGIN_DIR,
       env: {
         ...process.env,
         WEBHOOK_SECRET: SECRET,
         PORT: '0', // let OS pick an available port
-        RECONCILE_BRANCHES: '__none__', // non-existent branch to skip reconciliation
+        RECONCILE_BRANCHES: '__none__' // non-existent branch to skip reconciliation
       },
-      stdio: ['pipe', 'pipe', 'pipe'],
+      stdio: ['pipe', 'pipe', 'pipe']
     })
 
     // Wait for HTTP server to start and capture the port
     const portLine = await waitForStderr(serverProc, /Listening on port (\d+)/, 15000)
-    const portMatch = portLine.match(/port (\d+)/)
+    const portMatch = /port (\d+)/.exec(portLine)
     if (!portMatch) throw new Error('Could not parse port from server output')
     const port = Number(portMatch[1])
 
@@ -95,21 +97,26 @@ describe('stdio lifecycle (regression for #457)', () => {
       params: {
         protocolVersion: '2024-11-05',
         capabilities: {},
-        clientInfo: { name: 'test-client', version: '0.1.0' },
-      },
+        clientInfo: {name: 'test-client', version: '0.1.0'}
+      }
     })
 
     // Wait for initialize response
     await new Promise(resolve => setTimeout(resolve, 1000))
     const initResponse = stdoutLines.find(line => {
-      try { const msg = JSON.parse(line); return msg.id === 1 && msg.result } catch { return false }
+      try {
+        const msg = JSON.parse(line)
+        return msg.id === 1 && msg.result
+      } catch {
+        return false
+      }
     })
     assert.ok(initResponse !== undefined, 'Expected initialize response')
 
     // Step 2: Send initialized notification
     sendJsonRpc(serverProc, {
       jsonrpc: '2.0',
-      method: 'notifications/initialized',
+      method: 'notifications/initialized'
     })
 
     await new Promise(resolve => setTimeout(resolve, 500))
@@ -123,8 +130,8 @@ describe('stdio lifecycle (regression for #457)', () => {
         'Content-Type': 'application/json',
         'x-hub-signature-256': sign(payload),
         'x-github-event': 'workflow_run',
-        'x-github-delivery': 'stdio-regression-1',
-      },
+        'x-github-delivery': 'stdio-regression-1'
+      }
     })
     assert.strictEqual(res.status, 200)
 
@@ -135,7 +142,9 @@ describe('stdio lifecycle (regression for #457)', () => {
       try {
         const msg = JSON.parse(line)
         return msg.method === 'notifications/claude/channel' && msg.params?.meta?.workflow
-      } catch { return false }
+      } catch {
+        return false
+      }
     })
 
     assert.ok(notification !== undefined, 'Expected channel notification on stdout')
@@ -144,11 +153,16 @@ describe('stdio lifecycle (regression for #457)', () => {
     assert.strictEqual(notifMsg.params.meta.workflow, 'CI Validation')
 
     // Step 5: Verify the connection is still alive by sending a ping
-    sendJsonRpc(serverProc, { jsonrpc: '2.0', id: 2, method: 'ping' })
+    sendJsonRpc(serverProc, {jsonrpc: '2.0', id: 2, method: 'ping'})
     await new Promise(resolve => setTimeout(resolve, 1000))
 
     const pingResponse = stdoutLines.find(line => {
-      try { const msg = JSON.parse(line); return msg.id === 2 } catch { return false }
+      try {
+        const msg = JSON.parse(line)
+        return msg.id === 2
+      } catch {
+        return false
+      }
     })
     assert.ok(pingResponse !== undefined, 'Expected ping response')
 

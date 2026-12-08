@@ -1,9 +1,9 @@
-import { describe, test, beforeEach } from 'node:test'
+import {describe, test, beforeEach} from 'vitest'
 import assert from 'node:assert/strict'
-import { createHmac } from 'node:crypto'
-import { giteaForge } from '../../lib/forges/gitea.js'
-import { clearDedup } from '../../lib/webhook.js'
-import type { Config } from '../../lib/config.js'
+import {createHmac} from 'node:crypto'
+import {giteaForge} from '../../lib/forges/gitea.js'
+import {clearDedup} from '../../lib/webhook.js'
+import type {Config} from '../../lib/config.js'
 
 const SECRET = 'gitea-test-secret'
 
@@ -18,11 +18,13 @@ function makeHeaders(extra: Record<string, string> = {}): Headers {
   return h
 }
 
-function makeWorkflowRunPayload(overrides: {
-  action?: string
-  workflow_run?: Record<string, any>
-  repository?: Record<string, any>
-} = {}): string {
+function makeWorkflowRunPayload(
+  overrides: {
+    action?: string
+    workflow_run?: Record<string, any>
+    repository?: Record<string, any>
+  } = {}
+): string {
   return JSON.stringify({
     action: overrides.action ?? 'completed',
     workflow_run: {
@@ -34,14 +36,14 @@ function makeWorkflowRunPayload(overrides: {
       conclusion: 'failure',
       head_commit: {
         message: 'feat: add search endpoint',
-        author: { name: 'waleedkadous' },
+        author: {name: 'waleedkadous'}
       },
-      ...(overrides.workflow_run ?? {}),
+      ...(overrides.workflow_run ?? {})
     },
     repository: {
       full_name: 'owner/my-app',
-      ...(overrides.repository ?? {}),
-    },
+      ...(overrides.repository ?? {})
+    }
   })
 }
 
@@ -55,38 +57,36 @@ const dummyConfig: Config = {
   reconcileBranches: ['develop'],
   giteaUrl: null,
   giteaToken: null,
-  conclusions: null,
+  conclusions: null
 }
 
 describe('giteaForge.validateSignature', () => {
   test('accepts valid HMAC signature (raw hex)', () => {
     const payload = '{"test": true}'
     const sig = sign(payload)
-    assert.strictEqual(
-      giteaForge.validateSignature(payload, makeHeaders({ 'x-gitea-signature': sig }), SECRET),
-      true,
-    )
+    assert.strictEqual(giteaForge.validateSignature(payload, makeHeaders({'x-gitea-signature': sig}), SECRET), true)
   })
 
   test('rejects invalid signature', () => {
     const payload = '{"test": true}'
     assert.strictEqual(
-      giteaForge.validateSignature(payload, makeHeaders({ 'x-gitea-signature': 'deadbeef00000000000000000000000000000000000000000000000000000000' }), SECRET),
-      false,
+      giteaForge.validateSignature(
+        payload,
+        makeHeaders({'x-gitea-signature': 'deadbeef00000000000000000000000000000000000000000000000000000000'}),
+        SECRET
+      ),
+      false
     )
   })
 
   test('rejects missing signature header', () => {
-    assert.strictEqual(
-      giteaForge.validateSignature('payload', makeHeaders(), SECRET),
-      false,
-    )
+    assert.strictEqual(giteaForge.validateSignature('payload', makeHeaders(), SECRET), false)
   })
 
   test('rejects signature with wrong length', () => {
     assert.strictEqual(
-      giteaForge.validateSignature('payload', makeHeaders({ 'x-gitea-signature': 'short' }), SECRET),
-      false,
+      giteaForge.validateSignature('payload', makeHeaders({'x-gitea-signature': 'short'}), SECRET),
+      false
     )
   })
 
@@ -94,8 +94,8 @@ describe('giteaForge.validateSignature', () => {
     const payload = '{"test": true}'
     const sig = sign(payload)
     assert.strictEqual(
-      giteaForge.validateSignature('{"test": false}', makeHeaders({ 'x-gitea-signature': sig }), SECRET),
-      false,
+      giteaForge.validateSignature('{"test": false}', makeHeaders({'x-gitea-signature': sig}), SECRET),
+      false
     )
   })
 })
@@ -108,8 +108,8 @@ describe('giteaForge.parseWebhookEvent', () => {
   test('parses workflow_run failure correctly', () => {
     const body = makeWorkflowRunPayload()
     const result = giteaForge.parseWebhookEvent(
-      makeHeaders({ 'x-gitea-event': 'workflow_run', 'x-gitea-delivery': 'gitea-del-1' }),
-      body,
+      makeHeaders({'x-gitea-event': 'workflow_run', 'x-gitea-delivery': 'gitea-del-1'}),
+      body
     )
 
     assert.strictEqual(result.type, 'event')
@@ -127,10 +127,10 @@ describe('giteaForge.parseWebhookEvent', () => {
   })
 
   test('returns event for success conclusion', () => {
-    const body = makeWorkflowRunPayload({ workflow_run: { conclusion: 'success' } })
+    const body = makeWorkflowRunPayload({workflow_run: {conclusion: 'success'}})
     const result = giteaForge.parseWebhookEvent(
-      makeHeaders({ 'x-gitea-event': 'workflow_run', 'x-gitea-delivery': 'gitea-del-2' }),
-      body,
+      makeHeaders({'x-gitea-event': 'workflow_run', 'x-gitea-delivery': 'gitea-del-2'}),
+      body
     )
     assert.strictEqual(result.type, 'event')
     if (result.type === 'event') {
@@ -139,18 +139,18 @@ describe('giteaForge.parseWebhookEvent', () => {
   })
 
   test('returns event for non-completed action', () => {
-    const body = makeWorkflowRunPayload({ action: 'requested' })
+    const body = makeWorkflowRunPayload({action: 'requested'})
     const result = giteaForge.parseWebhookEvent(
-      makeHeaders({ 'x-gitea-event': 'workflow_run', 'x-gitea-delivery': 'gitea-del-3' }),
-      body,
+      makeHeaders({'x-gitea-event': 'workflow_run', 'x-gitea-delivery': 'gitea-del-3'}),
+      body
     )
     assert.strictEqual(result.type, 'event')
   })
 
   test('returns irrelevant for non-workflow_run event', () => {
     const result = giteaForge.parseWebhookEvent(
-      makeHeaders({ 'x-gitea-event': 'push', 'x-gitea-delivery': 'gitea-del-4' }),
-      '{"ref": "refs/heads/main"}',
+      makeHeaders({'x-gitea-event': 'push', 'x-gitea-delivery': 'gitea-del-4'}),
+      '{"ref": "refs/heads/main"}'
     )
     assert.strictEqual(result.type, 'irrelevant')
   })
@@ -161,17 +161,14 @@ describe('giteaForge.parseWebhookEvent', () => {
   })
 
   test('returns malformed for invalid JSON', () => {
-    const result = giteaForge.parseWebhookEvent(
-      makeHeaders({ 'x-gitea-event': 'workflow_run' }),
-      'not json{{',
-    )
+    const result = giteaForge.parseWebhookEvent(makeHeaders({'x-gitea-event': 'workflow_run'}), 'not json{{')
     assert.strictEqual(result.type, 'malformed')
   })
 
   test('passes through missing workflow_run with fallbacks', () => {
     const result = giteaForge.parseWebhookEvent(
-      makeHeaders({ 'x-gitea-event': 'workflow_run' }),
-      '{"action": "completed"}',
+      makeHeaders({'x-gitea-event': 'workflow_run'}),
+      '{"action": "completed"}'
     )
     assert.strictEqual(result.type, 'event')
     if (result.type === 'event') {
@@ -183,22 +180,19 @@ describe('giteaForge.parseWebhookEvent', () => {
   test('passes through missing repository.full_name with fallback', () => {
     const body = JSON.stringify({
       action: 'completed',
-      workflow_run: { id: 1, conclusion: 'failure' },
-      repository: {},
+      workflow_run: {id: 1, conclusion: 'failure'},
+      repository: {}
     })
-    const result = giteaForge.parseWebhookEvent(
-      makeHeaders({ 'x-gitea-event': 'workflow_run' }),
-      body,
-    )
+    const result = giteaForge.parseWebhookEvent(makeHeaders({'x-gitea-event': 'workflow_run'}), body)
     assert.strictEqual(result.type, 'event')
     if (result.type === 'event') assert.strictEqual(result.event.repoFullName, 'unknown')
   })
 
   test('handles missing head_commit gracefully', () => {
-    const body = makeWorkflowRunPayload({ workflow_run: { head_commit: undefined } })
+    const body = makeWorkflowRunPayload({workflow_run: {head_commit: undefined}})
     const result = giteaForge.parseWebhookEvent(
-      makeHeaders({ 'x-gitea-event': 'workflow_run', 'x-gitea-delivery': 'gitea-del-5' }),
-      body,
+      makeHeaders({'x-gitea-event': 'workflow_run', 'x-gitea-delivery': 'gitea-del-5'}),
+      body
     )
     assert.strictEqual(result.type, 'event')
     if (result.type === 'event') {
@@ -215,7 +209,7 @@ describe('giteaForge.runReconciliation', () => {
   })
 
   test('returns null when no repos configured', async () => {
-    const config = { ...dummyConfig, giteaUrl: 'https://gitea.example.com' }
+    const config = {...dummyConfig, giteaUrl: 'https://gitea.example.com'}
     const result = await giteaForge.runReconciliation(config, 'develop', 3000)
     assert.strictEqual(result, null)
   })
@@ -228,20 +222,30 @@ describe('giteaForge.runReconciliation', () => {
         // Verify auth header
         const authHeader = init?.headers?.Authorization
         assert.strictEqual(authHeader, 'token my-gitea-token')
-        return new Response(JSON.stringify([{
-          id: 99,
-          name: 'CI',
-          conclusion: 'failure',
-          head_branch: 'develop',
-          head_sha: 'abc123',
-          html_url: 'https://gitea.example.com/owner/my-app/actions/runs/99',
-        }]), { status: 200 })
+        return new Response(
+          JSON.stringify([
+            {
+              id: 99,
+              name: 'CI',
+              conclusion: 'failure',
+              head_branch: 'develop',
+              head_sha: 'abc123',
+              html_url: 'https://gitea.example.com/owner/my-app/actions/runs/99'
+            }
+          ]),
+          {status: 200}
+        )
       }
-      return new Response('Not found', { status: 404 })
+      return new Response('Not found', {status: 404})
     }
 
     try {
-      const config = { ...dummyConfig, giteaUrl: 'https://gitea.example.com', giteaToken: 'my-gitea-token', repos: ['owner/my-app'] }
+      const config = {
+        ...dummyConfig,
+        giteaUrl: 'https://gitea.example.com',
+        giteaToken: 'my-gitea-token',
+        repos: ['owner/my-app']
+      }
       const result = await giteaForge.runReconciliation(config, 'develop', 3000)
 
       assert.ok(result)
@@ -259,19 +263,28 @@ describe('giteaForge.runReconciliation', () => {
     globalThis.fetch = async (input: any) => {
       const url = typeof input === 'string' ? input : input.toString()
       if (url.includes('repo1')) {
-        return new Response(JSON.stringify([{ id: 1, conclusion: 'success' }]), { status: 200 })
+        return new Response(JSON.stringify([{id: 1, conclusion: 'success'}]), {status: 200})
       }
       if (url.includes('repo2')) {
-        return new Response(JSON.stringify([{
-          id: 2, name: 'CI', conclusion: 'failure', head_branch: 'main', head_sha: 'def456',
-          html_url: 'https://gitea.example.com/owner/repo2/actions/runs/2',
-        }]), { status: 200 })
+        return new Response(
+          JSON.stringify([
+            {
+              id: 2,
+              name: 'CI',
+              conclusion: 'failure',
+              head_branch: 'main',
+              head_sha: 'def456',
+              html_url: 'https://gitea.example.com/owner/repo2/actions/runs/2'
+            }
+          ]),
+          {status: 200}
+        )
       }
-      return new Response('Not found', { status: 404 })
+      return new Response('Not found', {status: 404})
     }
 
     try {
-      const config = { ...dummyConfig, giteaUrl: 'https://gitea.example.com', repos: ['owner/repo1', 'owner/repo2'] }
+      const config = {...dummyConfig, giteaUrl: 'https://gitea.example.com', repos: ['owner/repo1', 'owner/repo2']}
       const result = await giteaForge.runReconciliation(config, 'main', 3000)
 
       assert.ok(result)
@@ -295,17 +308,20 @@ describe('giteaForge.fetchFailedJobs', () => {
       const url = typeof input === 'string' ? input : input.toString()
       if (url.includes('/actions/runs/99/jobs')) {
         assert.strictEqual(init?.headers?.Authorization, 'token my-token')
-        return new Response(JSON.stringify([
-          { name: 'build', conclusion: 'success' },
-          { name: 'test', conclusion: 'failure' },
-          { name: 'lint', conclusion: 'failure' },
-        ]), { status: 200 })
+        return new Response(
+          JSON.stringify([
+            {name: 'build', conclusion: 'success'},
+            {name: 'test', conclusion: 'failure'},
+            {name: 'lint', conclusion: 'failure'}
+          ]),
+          {status: 200}
+        )
       }
-      return new Response('Not found', { status: 404 })
+      return new Response('Not found', {status: 404})
     }
 
     try {
-      const config = { ...dummyConfig, giteaUrl: 'https://gitea.example.com', giteaToken: 'my-token' }
+      const config = {...dummyConfig, giteaUrl: 'https://gitea.example.com', giteaToken: 'my-token'}
       const result = await giteaForge.fetchFailedJobs(config, 'owner/repo', 99)
 
       assert.deepStrictEqual(result, ['test', 'lint'])
@@ -316,10 +332,10 @@ describe('giteaForge.fetchFailedJobs', () => {
 
   test('returns null on API error', async () => {
     const originalFetch = globalThis.fetch
-    globalThis.fetch = async () => new Response('Server Error', { status: 500 })
+    globalThis.fetch = async () => new Response('Server Error', {status: 500})
 
     try {
-      const config = { ...dummyConfig, giteaUrl: 'https://gitea.example.com' }
+      const config = {...dummyConfig, giteaUrl: 'https://gitea.example.com'}
       const result = await giteaForge.fetchFailedJobs(config, 'owner/repo', 99)
       assert.strictEqual(result, null)
     } finally {

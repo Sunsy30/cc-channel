@@ -1,14 +1,14 @@
-import { describe, test, beforeEach, after } from 'node:test'
+import {describe, test, beforeEach, afterAll} from 'vitest'
 import assert from 'node:assert/strict'
-import { createHmac } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
-import { createWebhookHandler } from '../lib/handler.js'
-import { clearDedup } from '../lib/webhook.js'
-import { githubForge } from '../lib/forges/github.js'
-import type { Config } from '../lib/config.js'
+import {createHmac} from 'node:crypto'
+import {readFileSync} from 'node:fs'
+import {join, dirname} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {createServer, type IncomingMessage, type ServerResponse} from 'node:http'
+import {createWebhookHandler} from '../lib/handler.js'
+import {clearDedup} from '../lib/webhook.js'
+import {githubForge} from '../lib/forges/github.js'
+import type {Config} from '../lib/config.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const SECRET = 'integration-test-secret'
@@ -20,13 +20,13 @@ function sign(payload: string): string {
 
 // Mock MCP server that records notifications
 function createMockMcp() {
-  const notifications: Array<{ method: string; params: any }> = []
+  const notifications: Array<{method: string; params: any}> = []
   return {
     notifications,
-    notification(msg: { method: string; params: any }) {
+    notification(msg: {method: string; params: any}) {
       notifications.push(msg)
       return Promise.resolve()
-    },
+    }
   }
 }
 
@@ -43,7 +43,7 @@ const testConfig: Config = {
   // Use 'all' sentinel so existing tests (including "success event → notification")
   // keep pre-filter coverage. The default-filter behavior is covered by new tests
   // in Phase 2.
-  conclusions: ['all'],
+  conclusions: ['all']
 }
 
 function readBody(req: IncomingMessage): Promise<string> {
@@ -69,7 +69,7 @@ const testServer = createServer(async (req: IncomingMessage, res: ServerResponse
         if (typeof value === 'string') headers.set(key, value)
         else if (Array.isArray(value)) for (const v of value) headers.append(key, v)
       }
-      const webReq = new Request(url.href, { method: 'POST', headers, body })
+      const webReq = new Request(url.href, {method: 'POST', headers, body})
       const webRes = await handleWebhook(webReq)
       res.writeHead(webRes.status)
       res.end(await webRes.text())
@@ -84,23 +84,28 @@ const testServer = createServer(async (req: IncomingMessage, res: ServerResponse
 })
 
 await new Promise<void>(resolve => testServer.listen(0, '127.0.0.1', resolve))
-const addr = testServer.address() as { port: number }
+const addr = testServer.address() as {port: number}
 const BASE_URL = `http://127.0.0.1:${addr.port}`
 
-async function postWebhook(payload: string, headers: Record<string, string> = {}, path = '/webhook/github'): Promise<Response> {
+async function postWebhook(
+  payload: string,
+  headers: Record<string, string> = {},
+  path = '/webhook/github'
+): Promise<Response> {
   return fetch(`${BASE_URL}${path}`, {
     method: 'POST',
     body: payload,
     headers: {
       'Content-Type': 'application/json',
-      ...headers,
-    },
+      ...headers
+    }
   })
 }
 
 describe('integration: HTTP webhook pipeline', () => {
-  after(() => {
-    testServer.close()
+  afterAll(async () => {
+    testServer.closeAllConnections()
+    await new Promise<void>(resolve => testServer.close(() => resolve()))
   })
 
   beforeEach(() => {
@@ -115,7 +120,7 @@ describe('integration: HTTP webhook pipeline', () => {
     const res = await postWebhook(payload, {
       'x-hub-signature-256': signature,
       'x-github-event': 'workflow_run',
-      'x-github-delivery': 'int-test-1',
+      'x-github-delivery': 'int-test-1'
     })
 
     assert.strictEqual(res.status, 200)
@@ -137,7 +142,7 @@ describe('integration: HTTP webhook pipeline', () => {
     const res = await postWebhook(payload, {
       'x-hub-signature-256': 'sha256=0000000000000000000000000000000000000000000000000000000000000000',
       'x-github-event': 'workflow_run',
-      'x-github-delivery': 'int-test-2',
+      'x-github-delivery': 'int-test-2'
     })
 
     assert.strictEqual(res.status, 403)
@@ -149,7 +154,7 @@ describe('integration: HTTP webhook pipeline', () => {
 
     const res = await postWebhook(payload, {
       'x-github-event': 'workflow_run',
-      'x-github-delivery': 'int-test-3',
+      'x-github-delivery': 'int-test-3'
     })
 
     assert.strictEqual(res.status, 403)
@@ -163,7 +168,7 @@ describe('integration: HTTP webhook pipeline', () => {
     const res = await postWebhook(payload, {
       'x-hub-signature-256': signature,
       'x-github-event': 'workflow_run',
-      'x-github-delivery': 'int-test-4',
+      'x-github-delivery': 'int-test-4'
     })
 
     assert.strictEqual(res.status, 400)
@@ -178,7 +183,7 @@ describe('integration: HTTP webhook pipeline', () => {
     const res = await postWebhook(modified, {
       'x-hub-signature-256': signature,
       'x-github-event': 'workflow_run',
-      'x-github-delivery': 'int-test-5',
+      'x-github-delivery': 'int-test-5'
     })
 
     assert.strictEqual(res.status, 200)
@@ -194,7 +199,7 @@ describe('integration: HTTP webhook pipeline', () => {
     const res = await postWebhook(payload, {
       'x-hub-signature-256': signature,
       'x-github-event': 'push',
-      'x-github-delivery': 'int-test-6',
+      'x-github-delivery': 'int-test-6'
     })
 
     assert.strictEqual(res.status, 200)
@@ -208,7 +213,7 @@ describe('integration: HTTP webhook pipeline', () => {
     const headers = {
       'x-hub-signature-256': signature,
       'x-github-event': 'workflow_run',
-      'x-github-delivery': 'dup-delivery-1',
+      'x-github-delivery': 'dup-delivery-1'
     }
 
     const res1 = await postWebhook(payload, headers)
@@ -222,7 +227,7 @@ describe('integration: HTTP webhook pipeline', () => {
 
   test('repo not in allowlist → 200, no notification', async () => {
     const restrictedMcp = createMockMcp()
-    const restrictedConfig: Config = { ...testConfig, repos: ['other/repo'] }
+    const restrictedConfig: Config = {...testConfig, repos: ['other/repo']}
     const restrictedHandler = createWebhookHandler(restrictedConfig, restrictedMcp as any, githubForge)
 
     const restrictedServer = createServer(async (req: IncomingMessage, res: ServerResponse) => {
@@ -235,7 +240,7 @@ describe('integration: HTTP webhook pipeline', () => {
             if (typeof value === 'string') headers.set(key, value)
             else if (Array.isArray(value)) for (const v of value) headers.append(key, v)
           }
-          const webReq = new Request(url.href, { method: 'POST', headers, body })
+          const webReq = new Request(url.href, {method: 'POST', headers, body})
           const webRes = await restrictedHandler(webReq)
           res.writeHead(webRes.status)
           res.end(await webRes.text())
@@ -250,7 +255,7 @@ describe('integration: HTTP webhook pipeline', () => {
     })
 
     await new Promise<void>(resolve => restrictedServer.listen(0, '127.0.0.1', resolve))
-    const restrictedAddr = restrictedServer.address() as { port: number }
+    const restrictedAddr = restrictedServer.address() as {port: number}
 
     try {
       const payload = readFileSync(join(fixtureDir, 'workflow-run-failure.json'), 'utf-8')
@@ -262,8 +267,8 @@ describe('integration: HTTP webhook pipeline', () => {
         headers: {
           'x-hub-signature-256': signature,
           'x-github-event': 'workflow_run',
-          'x-github-delivery': 'int-test-allowlist',
-        },
+          'x-github-delivery': 'int-test-allowlist'
+        }
       })
 
       assert.strictEqual(res.status, 200)
@@ -282,11 +287,15 @@ describe('integration: HTTP webhook pipeline', () => {
     const payload = readFileSync(join(fixtureDir, 'workflow-run-failure.json'), 'utf-8')
     const signature = sign(payload)
 
-    const res = await postWebhook(payload, {
-      'x-hub-signature-256': signature,
-      'x-github-event': 'workflow_run',
-      'x-github-delivery': 'int-test-alias',
-    }, '/webhook')
+    const res = await postWebhook(
+      payload,
+      {
+        'x-hub-signature-256': signature,
+        'x-github-event': 'workflow_run',
+        'x-github-delivery': 'int-test-alias'
+      },
+      '/webhook'
+    )
 
     assert.strictEqual(res.status, 200)
     assert.ok(mockMcp.notifications.length >= 1)
@@ -298,10 +307,10 @@ describe('integration: HTTP webhook pipeline', () => {
   async function withFilteredHandler(
     conclusions: string[] | null,
     payloadTransform: (raw: string) => string,
-    deliveryId: string,
-  ): Promise<{ status: number; notifications: any[] }> {
+    deliveryId: string
+  ): Promise<{status: number; notifications: any[]}> {
     const localMcp = createMockMcp()
-    const localConfig: Config = { ...testConfig, conclusions }
+    const localConfig: Config = {...testConfig, conclusions}
     const localHandler = createWebhookHandler(localConfig, localMcp as any, githubForge)
     const localServer = createServer(async (req: IncomingMessage, res: ServerResponse) => {
       try {
@@ -313,7 +322,7 @@ describe('integration: HTTP webhook pipeline', () => {
             if (typeof value === 'string') headers.set(key, value)
             else if (Array.isArray(value)) for (const v of value) headers.append(key, v)
           }
-          const webReq = new Request(url.href, { method: 'POST', headers, body })
+          const webReq = new Request(url.href, {method: 'POST', headers, body})
           const webRes = await localHandler(webReq)
           res.writeHead(webRes.status)
           res.end(await webRes.text())
@@ -327,7 +336,7 @@ describe('integration: HTTP webhook pipeline', () => {
       }
     })
     await new Promise<void>(r => localServer.listen(0, '127.0.0.1', r))
-    const localAddr = localServer.address() as { port: number }
+    const localAddr = localServer.address() as {port: number}
     try {
       const raw = readFileSync(join(fixtureDir, 'workflow-run-failure.json'), 'utf-8')
       const payload = payloadTransform(raw)
@@ -338,51 +347,43 @@ describe('integration: HTTP webhook pipeline', () => {
         headers: {
           'x-hub-signature-256': signature,
           'x-github-event': 'workflow_run',
-          'x-github-delivery': deliveryId,
-        },
+          'x-github-delivery': deliveryId
+        }
       })
-      return { status: res.status, notifications: localMcp.notifications }
+      return {status: res.status, notifications: localMcp.notifications}
     } finally {
       localServer.close()
     }
   }
 
   test('default filter: success event → 200, no notification', async () => {
-    const { status, notifications } = await withFilteredHandler(
+    const {status, notifications} = await withFilteredHandler(
       null,
       raw => raw.replace('"failure"', '"success"'),
-      'int-filter-default-success',
+      'int-filter-default-success'
     )
     assert.strictEqual(status, 200)
     assert.strictEqual(notifications.length, 0)
   })
 
   test('default filter: failure event → 200, notification sent', async () => {
-    const { status, notifications } = await withFilteredHandler(
-      null,
-      raw => raw,
-      'int-filter-default-failure',
-    )
+    const {status, notifications} = await withFilteredHandler(null, raw => raw, 'int-filter-default-failure')
     assert.strictEqual(status, 200)
     assert.strictEqual(notifications.length, 1)
   })
 
   test('explicit --conclusions failure: success event dropped', async () => {
-    const { status, notifications } = await withFilteredHandler(
+    const {status, notifications} = await withFilteredHandler(
       ['failure'],
       raw => raw.replace('"failure"', '"success"'),
-      'int-filter-explicit-success',
+      'int-filter-explicit-success'
     )
     assert.strictEqual(status, 200)
     assert.strictEqual(notifications.length, 0)
   })
 
   test('explicit --conclusions failure: failure event forwarded', async () => {
-    const { status, notifications } = await withFilteredHandler(
-      ['failure'],
-      raw => raw,
-      'int-filter-explicit-failure',
-    )
+    const {status, notifications} = await withFilteredHandler(['failure'], raw => raw, 'int-filter-explicit-failure')
     assert.strictEqual(status, 200)
     assert.strictEqual(notifications.length, 1)
   })

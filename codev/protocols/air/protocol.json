@@ -20,13 +20,7 @@
       "name": "Implement",
       "description": "Implement the feature and add tests",
       "type": "once",
-      "steps": [
-        "read_issue",
-        "implement_feature",
-        "add_tests",
-        "verify_build",
-        "commit"
-      ],
+      "steps": ["read_issue", "implement_feature", "add_tests", "verify_build", "commit"],
       "checks": {
         "build": {
           "command": "npm run build",
@@ -50,12 +44,7 @@
       "name": "Create PR",
       "description": "Create pull request with review in PR body",
       "type": "once",
-      "steps": [
-        "create_pr",
-        "link_issue",
-        "optional_consultation",
-        "notify_architect"
-      ],
+      "steps": ["create_pr", "link_issue", "optional_consultation", "notify_architect"],
       "consultation": {
         "on": "review",
         "models": ["gemini", "codex"],

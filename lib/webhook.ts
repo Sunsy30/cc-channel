@@ -1,65 +1,59 @@
 export interface WebhookEvent {
-  branch: string;
-  commitAuthor: string | null;
-  commitMessage: string | null;
-  commitSha: string;
-  conclusion: string;
-  deliveryId: string;
-  repoFullName: string;
-  runId: number;
-  runUrl: string;
-  workflowName: string;
+  branch: string
+  commitAuthor: string | null
+  commitMessage: string | null
+  commitSha: string
+  conclusion: string
+  deliveryId: string
+  repoFullName: string
+  runId: number
+  runUrl: string
+  workflowName: string
 }
 
 export type ParseResult =
-  | { type: "event"; event: WebhookEvent }
-  | { type: "irrelevant" }
-  | { type: "malformed"; reason: string };
+  | {type: 'event'; event: WebhookEvent}
+  | {type: 'irrelevant'}
+  | {type: 'malformed'; reason: string}
 
 // Deduplication set — tracks recent delivery IDs
-const recentDeliveries = new Set<string>();
-const MAX_DEDUP_SIZE = 100;
+const recentDeliveries = new Set<string>()
+const MAX_DEDUP_SIZE = 100
 
 export function isDuplicate(deliveryId: string): boolean {
   if (recentDeliveries.has(deliveryId)) {
-    return true;
+    return true
   }
 
   // Evict oldest if at capacity
   if (recentDeliveries.size >= MAX_DEDUP_SIZE) {
-    const oldest = recentDeliveries.keys().next().value;
+    const oldest = recentDeliveries.keys().next().value
     if (oldest !== undefined) {
-      recentDeliveries.delete(oldest);
+      recentDeliveries.delete(oldest)
     }
   }
 
-  recentDeliveries.add(deliveryId);
-  return false;
+  recentDeliveries.add(deliveryId)
+  return false
 }
 
 // Exposed for testing
 export function clearDedup() {
-  recentDeliveries.clear();
+  recentDeliveries.clear()
 }
 
-export function isRepoAllowed(
-  repoFullName: string,
-  allowlist: string[] | null
-): boolean {
+export function isRepoAllowed(repoFullName: string, allowlist: string[] | null): boolean {
   if (!allowlist) {
-    return true; // no allowlist configured = all repos allowed
+    return true // no allowlist configured = all repos allowed
   }
-  return allowlist.includes(repoFullName);
+  return allowlist.includes(repoFullName)
 }
 
-export function isWorkflowAllowed(
-  workflowName: string,
-  filter: string[] | null
-): boolean {
+export function isWorkflowAllowed(workflowName: string, filter: string[] | null): boolean {
   if (!filter) {
-    return true; // no filter configured = all workflows allowed
+    return true // no filter configured = all workflows allowed
   }
-  return filter.includes(workflowName);
+  return filter.includes(workflowName)
 }
 
 // Known non-failure and non-terminal outcomes. Events whose normalized
@@ -68,31 +62,31 @@ export function isWorkflowAllowed(
 // genuinely unknown strings) is forwarded.
 const DEFAULT_EXCLUDED_CONCLUSIONS = new Set([
   // Known non-failure terminal outcomes
-  "success",
-  "skipped",
-  "neutral",
-  "manual",
-  "stale",
+  'success',
+  'skipped',
+  'neutral',
+  'manual',
+  'stale',
   // Known non-terminal / in-progress outcomes
-  "requested",
-  "in_progress",
-  "completed",
-  "running",
-  "pending",
-  "queued",
-  "waiting",
-  "preparing",
+  'requested',
+  'in_progress',
+  'completed',
+  'running',
+  'pending',
+  'queued',
+  'waiting',
+  'preparing',
   // GitLab-specific non-terminal states (see GitLab pipeline status docs)
-  "created",
-  "waiting_for_resource",
-  "scheduled",
-]);
+  'created',
+  'waiting_for_resource',
+  'scheduled'
+])
 
 export function normalizeConclusion(s: string): string {
-  const lower = s.toLowerCase();
-  if (lower === "failed") return "failure";
-  if (lower === "canceled") return "cancelled";
-  return lower;
+  const lower = s.toLowerCase()
+  if (lower === 'failed') return 'failure'
+  if (lower === 'canceled') return 'cancelled'
+  return lower
 }
 
 /**
@@ -106,19 +100,16 @@ export function normalizeConclusion(s: string): string {
  *   conclusion is in the allowlist. The allowlist is expected to be
  *   pre-normalized at config-load time; only the event side is normalized here.
  */
-export function isConclusionAllowed(
-  conclusion: string,
-  allowlist: string[] | null
-): boolean {
-  const normalized = normalizeConclusion(conclusion);
+export function isConclusionAllowed(conclusion: string, allowlist: string[] | null): boolean {
+  const normalized = normalizeConclusion(conclusion)
 
   if (allowlist === null) {
-    return !DEFAULT_EXCLUDED_CONCLUSIONS.has(normalized);
+    return !DEFAULT_EXCLUDED_CONCLUSIONS.has(normalized)
   }
 
-  if (allowlist.length === 1 && allowlist[0] === "all") {
-    return true;
+  if (allowlist.length === 1 && allowlist[0] === 'all') {
+    return true
   }
 
-  return allowlist.includes(normalized);
+  return allowlist.includes(normalized)
 }

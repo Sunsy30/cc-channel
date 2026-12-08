@@ -1,9 +1,9 @@
-import { describe, test, beforeEach, afterEach } from 'node:test'
+import {describe, test, beforeEach, afterEach} from 'vitest'
 import assert from 'node:assert/strict'
-import { loadConfig } from '../lib/config.js'
-import { writeFileSync, rmSync, mkdtempSync } from 'node:fs'
-import { join } from 'node:path'
-import { tmpdir } from 'node:os'
+import {loadConfig} from '../lib/config.js'
+import {writeFileSync, rmSync, mkdtempSync} from 'node:fs'
+import {join} from 'node:path'
+import {tmpdir} from 'node:os'
 
 let tmpDir: string
 let envPath: string
@@ -11,9 +11,17 @@ let envPath: string
 // Save and restore original env vars
 const savedEnv: Record<string, string | undefined> = {}
 const envKeys = [
-  'WEBHOOK_SECRET', 'PORT', 'SMEE_URL', 'GITHUB_REPOS', 'REPOS',
-  'WORKFLOW_FILTER', 'RECONCILE_BRANCHES', 'FORGE', 'GITEA_URL', 'GITEA_TOKEN',
-  'CONCLUSIONS',
+  'WEBHOOK_SECRET',
+  'PORT',
+  'SMEE_URL',
+  'GITHUB_REPOS',
+  'REPOS',
+  'WORKFLOW_FILTER',
+  'RECONCILE_BRANCHES',
+  'FORGE',
+  'GITEA_URL',
+  'GITEA_TOKEN',
+  'CONCLUSIONS'
 ]
 
 function saveEnv() {
@@ -48,7 +56,9 @@ describe('loadConfig', () => {
 
   afterEach(() => {
     restoreEnv()
-    try { rmSync(tmpDir, { recursive: true }) } catch {}
+    try {
+      rmSync(tmpDir, {recursive: true})
+    } catch {}
   })
 
   test('webhookSecret is null when not set (auto-generate later)', () => {
@@ -94,17 +104,17 @@ describe('loadConfig', () => {
 
   test('throws on non-numeric PORT', () => {
     process.env.PORT = 'abc'
-    assert.throws(() => loadConfig(envPath, [], join(tmpDir, 'state.json')), { message: /Invalid PORT/ })
+    assert.throws(() => loadConfig(envPath, [], join(tmpDir, 'state.json')), {message: /Invalid PORT/})
   })
 
   test('throws on PORT with trailing junk', () => {
     process.env.PORT = '8789junk'
-    assert.throws(() => loadConfig(envPath, [], join(tmpDir, 'state.json')), { message: /Invalid PORT/ })
+    assert.throws(() => loadConfig(envPath, [], join(tmpDir, 'state.json')), {message: /Invalid PORT/})
   })
 
   test('throws on floating point PORT', () => {
     process.env.PORT = '8789.5'
-    assert.throws(() => loadConfig(envPath, [], join(tmpDir, 'state.json')), { message: /Invalid PORT/ })
+    assert.throws(() => loadConfig(envPath, [], join(tmpDir, 'state.json')), {message: /Invalid PORT/})
   })
 
   test('parses SMEE_URL', () => {
@@ -165,7 +175,8 @@ describe('loadConfig', () => {
     assert.strictEqual(config.repos, null)
   })
 
-  test('handles missing env file gracefully', { skip: 'FLAKY: pre-existing on main — state leak between tests' }, () => {
+  // Skipped: FLAKY: pre-existing on main — state leak between tests
+  test.skip('handles missing env file gracefully', () => {
     const config = loadConfig(join(tmpDir, 'nonexistent', '.env'), [])
     assert.strictEqual(config.webhookSecret, null)
   })
@@ -181,7 +192,9 @@ describe('loadConfig: forge selection', () => {
 
   afterEach(() => {
     restoreEnv()
-    try { rmSync(tmpDir, { recursive: true }) } catch {}
+    try {
+      rmSync(tmpDir, {recursive: true})
+    } catch {}
   })
 
   test('defaults forge to github', () => {
@@ -207,7 +220,7 @@ describe('loadConfig: forge selection', () => {
   })
 
   test('invalid forge throws', () => {
-    assert.throws(() => loadConfig(envPath, ['--forge', 'bitbucket']), { message: /Invalid FORGE/ })
+    assert.throws(() => loadConfig(envPath, ['--forge', 'bitbucket']), {message: /Invalid FORGE/})
   })
 })
 
@@ -221,7 +234,9 @@ describe('loadConfig: CLI arg parsing', () => {
 
   afterEach(() => {
     restoreEnv()
-    try { rmSync(tmpDir, { recursive: true }) } catch {}
+    try {
+      rmSync(tmpDir, {recursive: true})
+    } catch {}
   })
 
   test('--repos CLI arg works', () => {
@@ -249,15 +264,15 @@ describe('loadConfig: CLI arg parsing', () => {
   })
 
   test('unknown flag throws', () => {
-    assert.throws(() => loadConfig(envPath, ['--badarg', 'value']), { message: /Unknown flag/ })
+    assert.throws(() => loadConfig(envPath, ['--badarg', 'value']), {message: /Unknown flag/})
   })
 
   test('missing value for flag throws', () => {
-    assert.throws(() => loadConfig(envPath, ['--forge']), { message: /Missing value/ })
+    assert.throws(() => loadConfig(envPath, ['--forge']), {message: /Missing value/})
   })
 
   test('non-flag argument throws', () => {
-    assert.throws(() => loadConfig(envPath, ['notaflag']), { message: /Unexpected argument/ })
+    assert.throws(() => loadConfig(envPath, ['notaflag']), {message: /Unexpected argument/})
   })
 
   test('--smee-url CLI arg works', () => {
@@ -304,17 +319,15 @@ describe('loadConfig: CLI arg parsing', () => {
   })
 
   test('--conclusions rejects mixed all,X lists', () => {
-    assert.throws(
-      () => loadConfig(envPath, ['--conclusions', 'failure,all']),
-      { message: /"all" may only appear as a standalone sentinel/ },
-    )
+    assert.throws(() => loadConfig(envPath, ['--conclusions', 'failure,all']), {
+      message: /"all" may only appear as a standalone sentinel/
+    })
   })
 
   test('--conclusions rejects reverse mixed (all,X) lists', () => {
-    assert.throws(
-      () => loadConfig(envPath, ['--conclusions', 'all,success']),
-      { message: /"all" may only appear as a standalone sentinel/ },
-    )
+    assert.throws(() => loadConfig(envPath, ['--conclusions', 'all,success']), {
+      message: /"all" may only appear as a standalone sentinel/
+    })
   })
 
   test('--conclusions CLI arg takes precedence over CONCLUSIONS env var', () => {

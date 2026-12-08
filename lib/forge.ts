@@ -1,5 +1,5 @@
-import type { ParseResult, WebhookEvent } from './webhook.js'
-import type { Config } from './config.js'
+import type {ParseResult, WebhookEvent} from './webhook.js'
+import type {Config} from './config.js'
 
 /**
  * Forge interface — encapsulates all forge-specific behavior.

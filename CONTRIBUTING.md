@@ -7,19 +7,21 @@ All contributions are welcome — bug reports, documentation improvements, small
 ```bash
 git clone https://github.com/cluesmith/ci-channel.git
 cd ci-channel
-npm install
-npm test    # Verify everything works
+corepack enable
+pnpm install
+pnpm test    # Verify everything works
 ```
 
 ## Running Tests
 
-Tests use Node.js's built-in test runner (`node:test`):
+Tests use Vitest 5:
 
 ```bash
-npm test
+pnpm test          # Run once
+pnpm test:watch    # Watch mode
 ```
 
-83 tests across 6 files covering signature validation, event parsing, sanitization, config loading, HTTP pipeline integration, and MCP stdio stability.
+240 tests across 12 files covering signature validation, event parsing, sanitization, config loading, HTTP pipeline integration, and MCP stdio stability. The installer tests that depend on a POSIX shell are skipped on Windows.
 
 ## Contribution Size Guide
 
@@ -30,7 +32,7 @@ Bug fixes, documentation updates, small features, test improvements — just ope
 1. Fork the repo and create a branch from `main`
 2. Make your changes
 3. Add or update tests as needed
-4. Run `npm test` and ensure all tests pass
+4. Run `pnpm test` and ensure all tests pass
 5. Open a pull request with a clear description
 
 ### Larger changes (more than a few hundred lines)
@@ -104,7 +106,7 @@ lib/                       # Core implementation
   webhook.ts               # Signature validation, parsing, dedup
   notify.ts                # Notification formatting, sanitization
   reconcile.ts             # Startup reconciliation, job enrichment
-tests/                     # Test suite (node:test)
+tests/                     # Test suite (Vitest)
 codev/                     # Development methodology
   specs/                   # Feature specifications (WHAT)
   plans/                   # Implementation plans (HOW)

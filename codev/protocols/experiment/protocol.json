@@ -17,12 +17,7 @@
       "name": "Hypothesis",
       "description": "Define the hypothesis and success criteria",
       "type": "once",
-      "steps": [
-        "define_hypothesis",
-        "define_success_criteria",
-        "define_scope",
-        "create_experiment_doc"
-      ],
+      "steps": ["define_hypothesis", "define_success_criteria", "define_scope", "create_experiment_doc"],
       "transition": {
         "on_complete": "design"
       }
@@ -32,12 +27,7 @@
       "name": "Design",
       "description": "Design the experiment approach",
       "type": "once",
-      "steps": [
-        "choose_approach",
-        "identify_dependencies",
-        "plan_implementation",
-        "define_measurements"
-      ],
+      "steps": ["choose_approach", "identify_dependencies", "plan_implementation", "define_measurements"],
       "transition": {
         "on_complete": "execute"
       }
@@ -47,11 +37,7 @@
       "name": "Execute",
       "description": "Run the experiment",
       "type": "once",
-      "steps": [
-        "implement_prototype",
-        "gather_data",
-        "document_findings"
-      ],
+      "steps": ["implement_prototype", "gather_data", "document_findings"],
       "transition": {
         "on_complete": "analyze"
       }
@@ -61,12 +47,7 @@
       "name": "Analyze",
       "description": "Analyze results and draw conclusions",
       "type": "once",
-      "steps": [
-        "analyze_data",
-        "evaluate_hypothesis",
-        "document_conclusions",
-        "recommend_next_steps"
-      ],
+      "steps": ["analyze_data", "evaluate_hypothesis", "document_conclusions", "recommend_next_steps"],
       "gate": {
         "name": "experiment-complete",
         "description": "Experiment complete",

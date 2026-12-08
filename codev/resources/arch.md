@@ -1,6 +1,6 @@
 # CI Channel — Architecture
 
-> Last updated: 2026-04-11
+> Last updated: 2026-12-08
 
 ## Overview
 
@@ -10,11 +10,12 @@ A Claude Code channel plugin that receives CI/CD webhook events from multiple fo
 
 | Layer | Technology | Version |
 |-------|-----------|---------|
-| Runtime | Node.js (via tsx) | 20+ |
-| Language | TypeScript | — |
+| Runtime | Node.js (via tsx) | 24+ |
+| Language | TypeScript | 6.x (tsgo 7 for typecheck) |
+| Package manager | pnpm | 12.26 |
 | Protocol | MCP (Model Context Protocol) | SDK ^1.12.1 |
 | Transport | stdio (MCP) + HTTP (webhooks) | — |
-| Testing | node:test (built-in) | Node 20+ |
+| Testing | Vitest | 5.x |
 | Webhook proxy | smee-client (in-process) | ^2.0.4 |
 | CLI dependencies | gh, glab (optional) | — |
 
@@ -170,7 +171,7 @@ Exports `runCommand(args, timeoutMs)` — spawns a CLI command with timeout, ret
 
 ### Installer/Uninstaller (`lib/setup.ts`)
 
-**Purpose**: Implements the `ci-channel setup` AND `ci-channel remove` subcommands in a single file. A deliberately single-file, non-DI, ≤400-line implementation (Spec 8 raised the cap from Spec 7's 300 to accommodate `remove()`). Exports two functions: `setup()` performs install operations, `remove()` reverses them. Spec 5 constrained the file rigidly after Spec 3's 4,385-line attempt was abandoned; Spec 7 loosened the cap to 300 lines for multi-forge support; Spec 8 loosened to 400 for the remove subcommand. See `codev/resources/lessons-learned.md` entry "Prefer single-file implementations + real-fs tests for install/bootstrap commands."
+**Purpose**: Implements the `ci-channel setup` AND `ci-channel remove` subcommands in a single file. A deliberately single-file, non-DI, ≤400-line implementation (Spec 8 raised the cap from Spec 7's 300 to accommodate `remove()`). Exports two functions: `setup()` performs install operations, `remove()` reverses them. Spec 5 constrained the file rigidly after Spec 3's 4,385-line attempt was abandoned; Spec 7 loosened the cap to 300 lines for multi-forge support; Spec 8 loosened to 400 for the remove subcommand. Those caps are historical: oxfmt expands compact one-line blocks, so the formatted file is longer while keeping the single-file, no-DI shape. See `codev/resources/lessons-learned.md` entry "Prefer single-file implementations + real-fs tests for install/bootstrap commands."
 
 **Supported forges (Spec 7)**: the CLI accepts `--forge github|gitlab|gitea` (default `github`). Each forge branch shares the same common flow (parse args → project root → [Gitea-only token check] → load state → generate secret → fetch smee → write state → forge API call → `.mcp.json` merge → Codev integration → done). The only per-forge divergence is the "forge API call" step:
 - **GitHub**: `gh api repos/OWNER/REPO/hooks` via subprocess, POST/PATCH with canonical webhook payload

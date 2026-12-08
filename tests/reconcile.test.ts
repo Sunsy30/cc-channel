@@ -1,7 +1,7 @@
-import { describe, test } from 'node:test'
+import {describe, test} from 'vitest'
 import assert from 'node:assert/strict'
-import { githubForge } from '../lib/forges/github.js'
-import type { Config } from '../lib/config.js'
+import {githubForge} from '../lib/forges/github.js'
+import type {Config} from '../lib/config.js'
 
 const dummyConfig: Config = {
   forge: 'github',
@@ -13,7 +13,7 @@ const dummyConfig: Config = {
   reconcileBranches: ['ci', 'develop'],
   giteaUrl: null,
   giteaToken: null,
-  conclusions: null,
+  conclusions: null
 }
 
 // Note: runStartupReconciliation is harder to unit test because it spawns
@@ -33,8 +33,8 @@ describe('fetchFailedJobs', () => {
 })
 
 // Test the notification formatting used by reconciliation
-import { formatNotification } from '../lib/notify.js'
-import type { WebhookEvent } from '../lib/webhook.js'
+import {formatNotification} from '../lib/notify.js'
+import type {WebhookEvent} from '../lib/webhook.js'
 
 describe('reconciliation notification formatting', () => {
   test('formats reconciled event without commit info', () => {
@@ -48,7 +48,7 @@ describe('reconciliation notification formatting', () => {
       commitAuthor: null,
       runUrl: 'https://github.com/owner/repo/actions/runs/12345',
       runId: 12345,
-      repoFullName: '',
+      repoFullName: ''
     }
 
     const notification = formatNotification(event)
@@ -68,7 +68,7 @@ describe('reconciliation notification formatting', () => {
       commitAuthor: null,
       runUrl: 'https://github.com/owner/repo/actions/runs/67890',
       runId: 67890,
-      repoFullName: '',
+      repoFullName: ''
     }
 
     const notification = formatNotification(event)

@@ -1,9 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { homedir } from 'node:os'
-import { loadState } from './state.js'
-import { findProjectRoot } from './project-root.js'
-import { normalizeConclusion } from './webhook.js'
+import {existsSync, readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {homedir} from 'node:os'
+import {loadState} from './state.js'
+import {findProjectRoot} from './project-root.js'
+import {normalizeConclusion} from './webhook.js'
 
 export const VALID_FORGES = ['github', 'gitlab', 'gitea'] as const
 export type ForgeName = (typeof VALID_FORGES)[number]
@@ -21,7 +21,7 @@ export interface Config {
   conclusions: string[] | null
 }
 
-function parseEnvFile(path: string): Record<string, string> {
+function parseEnvFile(path: string): Record<string, string | undefined> {
   let content: string
   try {
     content = readFileSync(path, 'utf-8')
@@ -29,7 +29,7 @@ function parseEnvFile(path: string): Record<string, string> {
     return {}
   }
 
-  const env: Record<string, string> = {}
+  const env: Record<string, string | undefined> = {}
   for (const line of content.split('\n')) {
     const trimmed = line.trim()
     if (!trimmed || trimmed.startsWith('#')) continue
@@ -48,7 +48,10 @@ function parseEnvFile(path: string): Record<string, string> {
 
 function splitCommaList(value: string | undefined): string[] | null {
   if (!value) return null
-  const items = value.split(',').map(s => s.trim()).filter(Boolean)
+  const items = value
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean)
   return items.length > 0 ? items : null
 }
 
@@ -85,11 +88,17 @@ export const DEFAULT_ENV_PATH = GLOBAL_ENV_PATH
  * Parse CLI args from argv (process.argv.slice(2)).
  * Supports --flag value pairs. Unknown flags throw.
  */
-function parseCliArgs(argv: string[]): Record<string, string> {
-  const args: Record<string, string> = {}
+function parseCliArgs(argv: string[]): Record<string, string | undefined> {
+  const args: Record<string, string | undefined> = {}
   const knownFlags = new Set([
-    '--forge', '--repos', '--port', '--workflow-filter',
-    '--reconcile-branches', '--gitea-url', '--smee-url', '--conclusions',
+    '--forge',
+    '--repos',
+    '--port',
+    '--workflow-filter',
+    '--reconcile-branches',
+    '--gitea-url',
+    '--smee-url',
+    '--conclusions'
   ])
 
   let i = 0
@@ -101,7 +110,8 @@ function parseCliArgs(argv: string[]): Record<string, string> {
     if (!knownFlags.has(flag)) {
       throw new Error(`Unknown flag: ${flag}. Valid flags: ${[...knownFlags].join(', ')}`)
     }
-    const value = argv[i + 1]
+    const value: string | undefined = argv[i + 1]
+    // eslint-disable-next-line sonarjs/different-types-comparison -- argv index access can be undefined
     if (value === undefined || value.startsWith('--')) {
       throw new Error(`Missing value for flag: ${flag}`)
     }
@@ -132,9 +142,7 @@ export function loadConfig(envFilePath?: string, argv?: string[], statePath?: st
   // Forge selection
   const forgeStr = get('FORGE', '--forge') ?? 'github'
   if (!VALID_FORGES.includes(forgeStr as ForgeName)) {
-    throw new Error(
-      `Invalid FORGE value: "${forgeStr}". Must be one of: ${VALID_FORGES.join(', ')}`
-    )
+    throw new Error(`Invalid FORGE value: "${forgeStr}". Must be one of: ${VALID_FORGES.join(', ')}`)
   }
   const forge = forgeStr as ForgeName
 
@@ -150,7 +158,8 @@ export function loadConfig(envFilePath?: string, argv?: string[], statePath?: st
 
   // Repos — CLI --repos > REPOS env > GITHUB_REPOS env (backward compat)
   const reposFromCli = cliArgs['--repos']
-  const reposStr = reposFromCli ?? process.env.REPOS ?? fileEnv.REPOS ?? process.env.GITHUB_REPOS ?? fileEnv.GITHUB_REPOS
+  const reposStr =
+    reposFromCli ?? process.env.REPOS ?? fileEnv.REPOS ?? process.env.GITHUB_REPOS ?? fileEnv.GITHUB_REPOS
   const repos = splitCommaList(reposStr)
 
   // Smee URL — CLI > env > .env > state.json
@@ -158,7 +167,10 @@ export function loadConfig(envFilePath?: string, argv?: string[], statePath?: st
 
   const reconcileBranchesStr = get('RECONCILE_BRANCHES', '--reconcile-branches')
   const reconcileBranches = reconcileBranchesStr
-    ? reconcileBranchesStr.split(',').map(s => s.trim()).filter(Boolean)
+    ? reconcileBranchesStr
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean)
     : ['ci', 'develop']
 
   // Conclusions filter — CLI > env > .env. No state.json fallback (user intent only).
@@ -169,9 +181,7 @@ export function loadConfig(envFilePath?: string, argv?: string[], statePath?: st
   if (conclusionsRaw !== null) {
     conclusions = conclusionsRaw.map(normalizeConclusion)
     if (conclusions.length > 1 && conclusions.includes('all')) {
-      throw new Error(
-        'Invalid --conclusions value: "all" may only appear as a standalone sentinel.'
-      )
+      throw new Error('Invalid --conclusions value: "all" may only appear as a standalone sentinel.')
     }
   }
 
@@ -185,6 +195,6 @@ export function loadConfig(envFilePath?: string, argv?: string[], statePath?: st
     reconcileBranches,
     giteaUrl: get('GITEA_URL', '--gitea-url') ?? null,
     giteaToken: get('GITEA_TOKEN') ?? null,
-    conclusions,
+    conclusions
   }
 }

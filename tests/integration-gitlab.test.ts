@@ -1,26 +1,26 @@
-import { describe, test, beforeEach, after } from 'node:test'
+import {describe, test, beforeEach, afterAll} from 'vitest'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
-import { createWebhookHandler } from '../lib/handler.js'
-import { clearDedup } from '../lib/webhook.js'
-import { gitlabForge } from '../lib/forges/gitlab.js'
-import type { Config } from '../lib/config.js'
+import {readFileSync} from 'node:fs'
+import {join, dirname} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {createServer, type IncomingMessage, type ServerResponse} from 'node:http'
+import {createWebhookHandler} from '../lib/handler.js'
+import {clearDedup} from '../lib/webhook.js'
+import {gitlabForge} from '../lib/forges/gitlab.js'
+import type {Config} from '../lib/config.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const SECRET = 'gitlab-integration-secret'
 const fixtureDir = join(__dirname, 'fixtures')
 
 function createMockMcp() {
-  const notifications: Array<{ method: string; params: any }> = []
+  const notifications: Array<{method: string; params: any}> = []
   return {
     notifications,
-    notification(msg: { method: string; params: any }) {
+    notification(msg: {method: string; params: any}) {
       notifications.push(msg)
       return Promise.resolve()
-    },
+    }
   }
 }
 
@@ -35,7 +35,7 @@ const testConfig: Config = {
   giteaUrl: null,
   giteaToken: null,
   // 'all' preserves pre-filter coverage including the "running pipeline state" test.
-  conclusions: ['all'],
+  conclusions: ['all']
 }
 
 function readBody(req: IncomingMessage): Promise<string> {
@@ -60,7 +60,7 @@ const testServer = createServer(async (req: IncomingMessage, res: ServerResponse
         if (typeof value === 'string') headers.set(key, value)
         else if (Array.isArray(value)) for (const v of value) headers.append(key, v)
       }
-      const webReq = new Request(url.href, { method: 'POST', headers, body })
+      const webReq = new Request(url.href, {method: 'POST', headers, body})
       const webRes = await handleWebhook(webReq)
       res.writeHead(webRes.status)
       res.end(await webRes.text())
@@ -75,11 +75,14 @@ const testServer = createServer(async (req: IncomingMessage, res: ServerResponse
 })
 
 await new Promise<void>(resolve => testServer.listen(0, '127.0.0.1', resolve))
-const addr = testServer.address() as { port: number }
+const addr = testServer.address() as {port: number}
 const BASE_URL = `http://127.0.0.1:${addr.port}`
 
 describe('integration: GitLab webhook pipeline', () => {
-  after(() => { testServer.close() })
+  afterAll(async () => {
+    testServer.closeAllConnections()
+    await new Promise<void>(resolve => testServer.close(() => resolve()))
+  })
 
   beforeEach(() => {
     clearDedup()
@@ -95,8 +98,8 @@ describe('integration: GitLab webhook pipeline', () => {
       headers: {
         'Content-Type': 'application/json',
         'x-gitlab-token': SECRET,
-        'x-gitlab-event': 'Pipeline Hook',
-      },
+        'x-gitlab-event': 'Pipeline Hook'
+      }
     })
 
     assert.strictEqual(res.status, 200)
@@ -120,8 +123,8 @@ describe('integration: GitLab webhook pipeline', () => {
       headers: {
         'Content-Type': 'application/json',
         'x-gitlab-token': 'wrong-token',
-        'x-gitlab-event': 'Pipeline Hook',
-      },
+        'x-gitlab-event': 'Pipeline Hook'
+      }
     })
 
     assert.strictEqual(res.status, 403)
@@ -136,8 +139,8 @@ describe('integration: GitLab webhook pipeline', () => {
       body: payload,
       headers: {
         'Content-Type': 'application/json',
-        'x-gitlab-event': 'Pipeline Hook',
-      },
+        'x-gitlab-event': 'Pipeline Hook'
+      }
     })
 
     assert.strictEqual(res.status, 403)
@@ -153,8 +156,8 @@ describe('integration: GitLab webhook pipeline', () => {
       headers: {
         'Content-Type': 'application/json',
         'x-gitlab-token': SECRET,
-        'x-gitlab-event': 'Push Hook',
-      },
+        'x-gitlab-event': 'Push Hook'
+      }
     })
 
     assert.strictEqual(res.status, 200)
@@ -171,8 +174,8 @@ describe('integration: GitLab webhook pipeline', () => {
       headers: {
         'Content-Type': 'application/json',
         'x-gitlab-token': SECRET,
-        'x-gitlab-event': 'Pipeline Hook',
-      },
+        'x-gitlab-event': 'Pipeline Hook'
+      }
     })
 
     assert.strictEqual(res.status, 200)
@@ -183,7 +186,7 @@ describe('integration: GitLab webhook pipeline', () => {
 
   test('repo allowlist works with nested namespaces', async () => {
     const restrictedMcp = createMockMcp()
-    const restrictedConfig: Config = { ...testConfig, repos: ['group/subgroup/project'] }
+    const restrictedConfig: Config = {...testConfig, repos: ['group/subgroup/project']}
     const handler = createWebhookHandler(restrictedConfig, restrictedMcp as any, gitlabForge)
 
     const restrictedServer = createServer(async (req: IncomingMessage, res: ServerResponse) => {
@@ -194,7 +197,7 @@ describe('integration: GitLab webhook pipeline', () => {
         for (const [k, v] of Object.entries(req.headers)) {
           if (typeof v === 'string') headers.set(k, v)
         }
-        const webReq = new Request(url.href, { method: 'POST', headers, body })
+        const webReq = new Request(url.href, {method: 'POST', headers, body})
         const webRes = await handler(webReq)
         res.writeHead(webRes.status)
         res.end(await webRes.text())
@@ -205,7 +208,7 @@ describe('integration: GitLab webhook pipeline', () => {
     })
 
     await new Promise<void>(resolve => restrictedServer.listen(0, '127.0.0.1', resolve))
-    const rAddr = restrictedServer.address() as { port: number }
+    const rAddr = restrictedServer.address() as {port: number}
 
     try {
       // example/my-app is NOT in the allowlist (group/subgroup/project is)
@@ -216,8 +219,8 @@ describe('integration: GitLab webhook pipeline', () => {
         headers: {
           'Content-Type': 'application/json',
           'x-gitlab-token': SECRET,
-          'x-gitlab-event': 'Pipeline Hook',
-        },
+          'x-gitlab-event': 'Pipeline Hook'
+        }
       })
 
       assert.strictEqual(res.status, 200)
@@ -230,7 +233,7 @@ describe('integration: GitLab webhook pipeline', () => {
   test('default conclusions filter drops running pipeline but forwards failed pipeline', async () => {
     // GitLab emits "failed" (not "failure") — verify the filter normalizes cross-forge.
     const filteredMcp = createMockMcp()
-    const filteredConfig: Config = { ...testConfig, conclusions: null }
+    const filteredConfig: Config = {...testConfig, conclusions: null}
     const handler = createWebhookHandler(filteredConfig, filteredMcp as any, gitlabForge)
 
     const filteredServer = createServer(async (req: IncomingMessage, res: ServerResponse) => {
@@ -241,7 +244,7 @@ describe('integration: GitLab webhook pipeline', () => {
         for (const [k, v] of Object.entries(req.headers)) {
           if (typeof v === 'string') headers.set(k, v)
         }
-        const webReq = new Request(url.href, { method: 'POST', headers, body })
+        const webReq = new Request(url.href, {method: 'POST', headers, body})
         const webRes = await handler(webReq)
         res.writeHead(webRes.status)
         res.end(await webRes.text())
@@ -251,7 +254,7 @@ describe('integration: GitLab webhook pipeline', () => {
       res.end('Not Found')
     })
     await new Promise<void>(resolve => filteredServer.listen(0, '127.0.0.1', resolve))
-    const fAddr = filteredServer.address() as { port: number }
+    const fAddr = filteredServer.address() as {port: number}
 
     try {
       const raw = readFileSync(join(fixtureDir, 'gitlab-pipeline-failure.json'), 'utf-8')
@@ -261,7 +264,7 @@ describe('integration: GitLab webhook pipeline', () => {
       const r1 = await fetch(`http://127.0.0.1:${fAddr.port}/webhook`, {
         method: 'POST',
         body: runningPayload,
-        headers: { 'Content-Type': 'application/json', 'x-gitlab-token': SECRET, 'x-gitlab-event': 'Pipeline Hook' },
+        headers: {'Content-Type': 'application/json', 'x-gitlab-token': SECRET, 'x-gitlab-event': 'Pipeline Hook'}
       })
       assert.strictEqual(r1.status, 200)
       assert.strictEqual(filteredMcp.notifications.length, 0)
@@ -270,7 +273,7 @@ describe('integration: GitLab webhook pipeline', () => {
       const r2 = await fetch(`http://127.0.0.1:${fAddr.port}/webhook`, {
         method: 'POST',
         body: raw,
-        headers: { 'Content-Type': 'application/json', 'x-gitlab-token': SECRET, 'x-gitlab-event': 'Pipeline Hook' },
+        headers: {'Content-Type': 'application/json', 'x-gitlab-token': SECRET, 'x-gitlab-event': 'Pipeline Hook'}
       })
       assert.strictEqual(r2.status, 200)
       assert.strictEqual(filteredMcp.notifications.length, 1)

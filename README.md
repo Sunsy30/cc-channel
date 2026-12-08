@@ -448,11 +448,15 @@ Most users should install via `npx ci-channel` (see [Quick Start](#zero-config-q
 ```bash
 git clone https://github.com/cluesmith/ci-channel.git
 cd ci-channel
-npm install
-npm test             # Run all tests (173 tests across 12 files)
-npm run build        # Build to dist/
-npx tsx server.ts    # Run from source
+corepack enable      # Node 24 ships Corepack; installs the pinned pnpm version
+pnpm install
+pnpm test            # Run all tests (240 Vitest tests across 12 files)
+pnpm build           # Build to dist/
+pnpm start           # Run from source (node --import tsx/esm server.ts)
 ```
+
+Node.js 24 and pnpm 12.26 are required. The exact pnpm version is pinned in
+`packageManager`; Corepack selects it automatically.
 
 To register a source build in a project's `.mcp.json`:
 ```bash

@@ -1,7 +1,7 @@
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
-import { join, dirname } from 'node:path'
-import { homedir } from 'node:os'
-import { findProjectRoot } from './project-root.js'
+import {existsSync, readFileSync, writeFileSync, mkdirSync} from 'node:fs'
+import {join, dirname} from 'node:path'
+import {homedir} from 'node:os'
+import {findProjectRoot} from './project-root.js'
 
 export interface PluginState {
   webhookSecret?: string
@@ -46,9 +46,9 @@ export function loadState(path?: string): PluginState {
 export function saveState(state: PluginState, path?: string): void {
   const statePath = path ?? getDefaultStatePath()
   try {
-    mkdirSync(dirname(statePath), { recursive: true })
+    mkdirSync(dirname(statePath), {recursive: true})
     writeFileSync(statePath, JSON.stringify(state, null, 2) + '\n')
   } catch (err) {
-    console.error(`[ci-channel] Warning: could not write state to ${statePath}: ${err}`)
+    console.error(`[ci-channel] Warning: could not write state to ${statePath}: ${String(err)}`)
   }
 }

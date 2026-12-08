@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import {spawn} from 'node:child_process'
 
 /**
  * Run a CLI command with timeout. Returns stdout on success, null on failure.
@@ -10,22 +10,26 @@ export async function runCommand(args: string[], timeoutMs: number): Promise<str
       // CRITICAL: stdin must be 'ignore' to prevent child from inheriting
       // the MCP stdio pipe. Inheriting stdin allows child processes to
       // consume MCP protocol bytes, breaking the transport connection.
-      stdio: ['ignore', 'pipe', 'ignore'],
+      stdio: ['ignore', 'pipe', 'ignore']
     })
 
     let stdout = ''
-    proc.stdout!.on('data', (chunk: Buffer) => { stdout += chunk.toString() })
+    proc.stdout.on('data', (chunk: Buffer) => {
+      stdout += chunk.toString()
+    })
 
     let timer: ReturnType<typeof setTimeout>
-    const timeoutPromise = new Promise<null>((resolve) => {
+    const timeoutPromise = new Promise<null>(resolve => {
       timer = setTimeout(() => {
-        try { proc.kill() } catch {}
+        try {
+          proc.kill()
+        } catch {}
         resolve(null)
       }, timeoutMs)
     })
 
-    const resultPromise = new Promise<string | null>((resolve) => {
-      proc.on('close', (code) => {
+    const resultPromise = new Promise<string | null>(resolve => {
+      proc.on('close', code => {
         resolve(code === 0 ? stdout.trim() : null)
       })
       proc.on('error', () => resolve(null))

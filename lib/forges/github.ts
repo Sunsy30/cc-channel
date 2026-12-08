@@ -1,8 +1,8 @@
-import { createHmac, timingSafeEqual } from 'node:crypto'
-import type { Forge } from '../forge.js'
-import type { ParseResult, WebhookEvent } from '../webhook.js'
-import type { Config } from '../config.js'
-import { runCommand } from '../exec.js'
+import {createHmac, timingSafeEqual} from 'node:crypto'
+import type {Forge} from '../forge.js'
+import type {ParseResult, WebhookEvent} from '../webhook.js'
+import type {Config} from '../config.js'
+import {runCommand} from '../exec.js'
 
 export const githubForge: Forge = {
   name: 'github',
@@ -20,10 +20,7 @@ export const githubForge: Forge = {
     if (expected.length !== received.length) return false
 
     try {
-      return timingSafeEqual(
-        Buffer.from(expected, 'hex'),
-        Buffer.from(received, 'hex'),
-      )
+      return timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(received, 'hex'))
     } catch {
       return false
     }
@@ -38,15 +35,15 @@ export const githubForge: Forge = {
     try {
       payload = JSON.parse(body)
     } catch (e) {
-      return { type: 'malformed', reason: `Invalid JSON: ${(e as Error).message}` }
+      return {type: 'malformed', reason: `Invalid JSON: ${(e as Error).message}`}
     }
 
     if (!payload || typeof payload !== 'object') {
-      return { type: 'malformed', reason: 'Payload is not an object' }
+      return {type: 'malformed', reason: 'Payload is not an object'}
     }
 
     if (eventType !== 'workflow_run') {
-      return { type: 'irrelevant' }
+      return {type: 'irrelevant'}
     }
 
     const run = payload.workflow_run
@@ -66,8 +63,8 @@ export const githubForge: Forge = {
           commitAuthor: run.head_commit?.author?.name ?? null,
           runUrl: run.html_url ?? '',
           runId: run.id ?? 0,
-          repoFullName: repo.full_name,
-        },
+          repoFullName: repo.full_name
+        }
       }
     }
 
@@ -84,8 +81,8 @@ export const githubForge: Forge = {
         commitAuthor: run?.head_commit?.author?.name ?? null,
         runUrl: run?.html_url ?? '',
         runId: run?.id ?? 0,
-        repoFullName: repo?.full_name ?? 'unknown',
-      },
+        repoFullName: repo?.full_name ?? 'unknown'
+      }
     }
   },
 
@@ -93,7 +90,17 @@ export const githubForge: Forge = {
     const repos = config.repos ?? [null] // null = implicit CWD repo
 
     for (const repo of repos) {
-      const args = ['gh', 'run', 'list', '--branch', branch, '--limit', '1', '--json', 'conclusion,name,headBranch,headSha,url,databaseId']
+      const args = [
+        'gh',
+        'run',
+        'list',
+        '--branch',
+        branch,
+        '--limit',
+        '1',
+        '--json',
+        'conclusion,name,headBranch,headSha,url,databaseId'
+      ]
       if (repo) args.push('--repo', repo)
 
       const remaining = timeoutMs
@@ -101,7 +108,9 @@ export const githubForge: Forge = {
 
       if (!output) {
         const target = repo ?? 'current directory'
-        console.error(`[ci-channel] Startup reconciliation: could not check ${target} branch "${branch}" (gh unavailable or timed out)`)
+        console.error(
+          `[ci-channel] Startup reconciliation: could not check ${target} branch "${branch}" (gh unavailable or timed out)`
+        )
         continue
       }
 
@@ -128,7 +137,7 @@ export const githubForge: Forge = {
         commitAuthor: null,
         runUrl: run.url ?? '',
         runId: run.databaseId ?? 0,
-        repoFullName: repo ?? '',
+        repoFullName: repo ?? ''
       }
     }
 
@@ -137,13 +146,22 @@ export const githubForge: Forge = {
 
   async fetchFailedJobs(_config: Config, repoFullName: string, runId: number): Promise<string[] | null> {
     const output = await runCommand(
-      ['gh', 'api', `/repos/${repoFullName}/actions/runs/${runId}/jobs`, '--jq', '.jobs[] | select(.conclusion == "failure") | .name'],
-      3000,
+      [
+        'gh',
+        'api',
+        `/repos/${repoFullName}/actions/runs/${runId}/jobs`,
+        '--jq',
+        '.jobs[] | select(.conclusion == "failure") | .name'
+      ],
+      3000
     )
 
     if (!output) return null
 
-    const jobs = output.split('\n').map(s => s.trim()).filter(Boolean)
+    const jobs = output
+      .split('\n')
+      .map(s => s.trim())
+      .filter(Boolean)
     return jobs.length > 0 ? jobs : null
-  },
+  }
 }

@@ -20,12 +20,7 @@
       "name": "Investigate",
       "description": "Understand the bug and its root cause",
       "type": "once",
-      "steps": [
-        "read_issue",
-        "reproduce_bug",
-        "identify_root_cause",
-        "assess_complexity"
-      ],
+      "steps": ["read_issue", "reproduce_bug", "identify_root_cause", "assess_complexity"],
       "transition": {
         "on_complete": "fix",
         "on_too_complex": "escalate"
@@ -36,12 +31,7 @@
       "name": "Fix",
       "description": "Implement the bug fix",
       "type": "once",
-      "steps": [
-        "implement_fix",
-        "add_tests",
-        "verify_fix",
-        "commit"
-      ],
+      "steps": ["implement_fix", "add_tests", "verify_fix", "commit"],
       "checks": {
         "regression_test": {
           "description": "A regression test MUST be added unless explicitly justified. No fix without a test.",
@@ -68,11 +58,7 @@
       "name": "Create PR",
       "description": "Create pull request for the fix",
       "type": "once",
-      "steps": [
-        "create_pr",
-        "link_issue",
-        "request_review"
-      ],
+      "steps": ["create_pr", "link_issue", "request_review"],
       "consultation": {
         "on": "review",
         "models": ["gemini", "codex"],

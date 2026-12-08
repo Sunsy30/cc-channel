@@ -1,7 +1,7 @@
-import { describe, test } from 'node:test'
+import {describe, test} from 'vitest'
 import assert from 'node:assert/strict'
-import { sanitize, formatNotification } from '../lib/notify.js'
-import type { WebhookEvent } from '../lib/webhook.js'
+import {sanitize, formatNotification} from '../lib/notify.js'
+import type {WebhookEvent} from '../lib/webhook.js'
 
 function makeEvent(overrides: Partial<WebhookEvent> = {}): WebhookEvent {
   return {
@@ -15,7 +15,7 @@ function makeEvent(overrides: Partial<WebhookEvent> = {}): WebhookEvent {
     runUrl: 'https://github.com/owner/repo/actions/runs/12345',
     runId: 12345,
     repoFullName: 'owner/repo',
-    ...overrides,
+    ...overrides
   }
 }
 
@@ -73,7 +73,7 @@ describe('formatNotification', () => {
   })
 
   test('formats event without commit info', () => {
-    const event = makeEvent({ commitMessage: null, commitAuthor: null })
+    const event = makeEvent({commitMessage: null, commitAuthor: null})
     const notification = formatNotification(event)
 
     assert.ok(notification.content.includes('failure: CI Validation · ci'))
@@ -82,18 +82,18 @@ describe('formatNotification', () => {
   })
 
   test('non-terminal states omit commit info to stay compact', () => {
-    const requested = formatNotification(makeEvent({ conclusion: 'requested' }))
+    const requested = formatNotification(makeEvent({conclusion: 'requested'}))
     assert.ok(requested.content.includes('requested: CI Validation · ci'))
     assert.ok(!requested.content.includes('widget alignment'))
     assert.ok(!requested.content.includes('waleedkadous'))
 
-    const inProgress = formatNotification(makeEvent({ conclusion: 'in_progress' }))
+    const inProgress = formatNotification(makeEvent({conclusion: 'in_progress'}))
     assert.ok(inProgress.content.includes('in_progress: CI Validation · ci'))
     assert.ok(!inProgress.content.includes('widget alignment'))
   })
 
   test('formats event with commit message but no author', () => {
-    const event = makeEvent({ commitMessage: 'fix: partial info', commitAuthor: null })
+    const event = makeEvent({commitMessage: 'fix: partial info', commitAuthor: null})
     const notification = formatNotification(event)
 
     assert.ok(notification.content.includes('fix: partial info'))
@@ -144,7 +144,7 @@ describe('formatNotification', () => {
   })
 
   test('meta values are sanitized', () => {
-    const event = makeEvent({ workflowName: '<script>alert("xss")</script>', branch: '<branch>' })
+    const event = makeEvent({workflowName: '<script>alert("xss")</script>', branch: '<branch>'})
     const notification = formatNotification(event)
 
     assert.ok(!notification.meta.workflow.includes('<script>'))
@@ -154,7 +154,7 @@ describe('formatNotification', () => {
   })
 
   test('uses only first line of multi-line commit message', () => {
-    const event = makeEvent({ commitMessage: 'First line\n\nDetailed description\nMore details' })
+    const event = makeEvent({commitMessage: 'First line\n\nDetailed description\nMore details'})
     const notification = formatNotification(event)
 
     assert.ok(notification.content.includes('First line'))
@@ -162,7 +162,7 @@ describe('formatNotification', () => {
   })
 
   test('sanitizes malicious commit message', () => {
-    const event = makeEvent({ commitMessage: '<script>alert("xss")</script>' })
+    const event = makeEvent({commitMessage: '<script>alert("xss")</script>'})
     const notification = formatNotification(event)
 
     assert.ok(!notification.content.includes('<script>'))

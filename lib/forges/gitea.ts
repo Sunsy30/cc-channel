@@ -1,7 +1,7 @@
-import { createHmac, timingSafeEqual } from 'node:crypto'
-import type { Forge } from '../forge.js'
-import type { ParseResult, WebhookEvent } from '../webhook.js'
-import type { Config } from '../config.js'
+import {createHmac, timingSafeEqual} from 'node:crypto'
+import type {Forge} from '../forge.js'
+import type {ParseResult, WebhookEvent} from '../webhook.js'
+import type {Config} from '../config.js'
 
 export const giteaForge: Forge = {
   name: 'gitea',
@@ -16,10 +16,7 @@ export const giteaForge: Forge = {
     if (expected.length !== signature.length) return false
 
     try {
-      return timingSafeEqual(
-        Buffer.from(expected, 'hex'),
-        Buffer.from(signature, 'hex'),
-      )
+      return timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(signature, 'hex'))
     } catch {
       return false
     }
@@ -34,16 +31,16 @@ export const giteaForge: Forge = {
     try {
       payload = JSON.parse(body)
     } catch (e) {
-      return { type: 'malformed', reason: `Invalid JSON: ${(e as Error).message}` }
+      return {type: 'malformed', reason: `Invalid JSON: ${(e as Error).message}`}
     }
 
     if (!payload || typeof payload !== 'object') {
-      return { type: 'malformed', reason: 'Payload is not an object' }
+      return {type: 'malformed', reason: 'Payload is not an object'}
     }
 
     // Gitea uses the same event structure as GitHub
     if (eventType !== 'workflow_run') {
-      return { type: 'irrelevant' }
+      return {type: 'irrelevant'}
     }
 
     const run = payload.workflow_run
@@ -62,8 +59,8 @@ export const giteaForge: Forge = {
           commitAuthor: run.head_commit?.author?.name ?? null,
           runUrl: run.html_url ?? '',
           runId: run.id ?? 0,
-          repoFullName: repo.full_name,
-        },
+          repoFullName: repo.full_name
+        }
       }
     }
 
@@ -79,8 +76,8 @@ export const giteaForge: Forge = {
         commitAuthor: run?.head_commit?.author?.name ?? null,
         runUrl: run?.html_url ?? '',
         runId: run?.id ?? 0,
-        repoFullName: repo?.full_name ?? 'unknown',
-      },
+        repoFullName: repo?.full_name ?? 'unknown'
+      }
     }
   },
 
@@ -107,15 +104,17 @@ export const giteaForge: Forge = {
         const controller = new AbortController()
         const timer = setTimeout(() => controller.abort(), timeoutMs)
 
-        const resp = await fetch(url, { headers, signal: controller.signal })
+        const resp = await fetch(url, {headers, signal: controller.signal})
         clearTimeout(timer)
 
         if (!resp.ok) {
-          console.error(`[ci-channel] Startup reconciliation: Gitea API returned ${resp.status} for ${repo} branch "${branch}"`)
+          console.error(
+            `[ci-channel] Startup reconciliation: Gitea API returned ${resp.status} for ${repo} branch "${branch}"`
+          )
           continue
         }
 
-        const data = await resp.json() as any
+        const data: any = await resp.json()
         const runs = Array.isArray(data) ? data : data?.workflow_runs
         if (!Array.isArray(runs) || runs.length === 0) continue
 
@@ -132,13 +131,15 @@ export const giteaForge: Forge = {
           commitAuthor: null,
           runUrl: run.html_url ?? '',
           runId: run.id ?? 0,
-          repoFullName: repo,
+          repoFullName: repo
         }
       } catch (err) {
         if ((err as Error).name === 'AbortError') {
           console.error(`[ci-channel] Startup reconciliation: Gitea API timed out for ${repo} branch "${branch}"`)
         } else {
-          console.error(`[ci-channel] Startup reconciliation: Gitea API error for ${repo} branch "${branch}": ${err}`)
+          console.error(
+            `[ci-channel] Startup reconciliation: Gitea API error for ${repo} branch "${branch}": ${String(err)}`
+          )
         }
         continue
       }
@@ -160,12 +161,12 @@ export const giteaForge: Forge = {
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), 3000)
 
-      const resp = await fetch(url, { headers, signal: controller.signal })
+      const resp = await fetch(url, {headers, signal: controller.signal})
       clearTimeout(timer)
 
       if (!resp.ok) return null
 
-      const data = await resp.json() as any
+      const data: any = await resp.json()
       const jobs = Array.isArray(data) ? data : data?.jobs
       if (!Array.isArray(jobs)) return null
 
@@ -178,5 +179,5 @@ export const giteaForge: Forge = {
     } catch {
       return null
     }
-  },
+  }
 }

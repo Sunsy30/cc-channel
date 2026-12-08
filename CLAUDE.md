@@ -26,7 +26,7 @@ See `codev/resources/arch.md` for the full architecture document.
 - `lib/reconcile.ts` — Startup reconciliation and job enrichment
 - `lib/project-root.ts` — Walk-up project root detection (`.mcp.json` / `.git`)
 - `lib/state.ts` — Plugin state persistence (`state.json` read/write)
-- `lib/setup.ts` — `ci-channel setup` installer — supports all three forges and Codev auto-integration (Spec 5 + Spec 7, ≤300 lines, single file, no DI)
+- `lib/setup.ts` — `ci-channel setup` installer — supports all three forges and Codev auto-integration (Spec 5 + Spec 7; single file, no DI)
 
 ## Configuration
 
@@ -76,10 +76,19 @@ See `INSTALL.md`.
 ## Development
 
 ```bash
-npm install          # Install dependencies
-npm test             # Run all tests
-npm run build        # Compile TypeScript to dist/ (for publishing)
-npx tsx server.ts    # Start the server directly from source
+pnpm install         # Install dependencies (Node 24 + pnpm 12)
+pnpm test            # Run all tests (Vitest)
+pnpm build           # Compile TypeScript to dist/ (for publishing)
+pnpm start           # Start the server directly from source
+```
+
+Quality gates before committing:
+
+```bash
+pnpm typecheck       # tsgo, including tests and scripts
+pnpm lint            # ESLint with the per-rule warning budget
+pnpm format:check    # oxfmt
+pnpm ci:push         # secrets, lint, format, typecheck, tests
 ```
 
 The `setup` subcommand source lives in `lib/setup.ts`. Dispatch happens at the top of `server.ts` after imports but before `loadConfig()`, via a dynamic `import('./lib/setup.js')` so installer-only execution doesn't load server config.

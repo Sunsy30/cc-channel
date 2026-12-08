@@ -13,12 +13,7 @@
       "name": "Identify Target",
       "description": "Find the existing spec to amend",
       "type": "once",
-      "steps": [
-        "analyze_requirements",
-        "find_target_spec",
-        "verify_spec_integrated",
-        "determine_tick_number"
-      ],
+      "steps": ["analyze_requirements", "find_target_spec", "verify_spec_integrated", "determine_tick_number"],
       "transition": {
         "on_complete": "amend_spec"
       }
@@ -28,12 +23,7 @@
       "name": "Amend Specification",
       "description": "Update the existing specification",
       "type": "once",
-      "steps": [
-        "analyze_changes_needed",
-        "update_spec_sections",
-        "add_amendment_entry",
-        "commit_spec_changes"
-      ],
+      "steps": ["analyze_changes_needed", "update_spec_sections", "add_amendment_entry", "commit_spec_changes"],
       "transition": {
         "on_complete": "amend_plan"
       }
@@ -43,11 +33,7 @@
       "name": "Amend Plan",
       "description": "Update the existing plan",
       "type": "once",
-      "steps": [
-        "update_plan_phases",
-        "add_amendment_history",
-        "commit_plan_changes"
-      ],
+      "steps": ["update_plan_phases", "add_amendment_history", "commit_plan_changes"],
       "transition": {
         "on_complete": "implement"
       }
@@ -57,11 +43,7 @@
       "name": "Implement",
       "description": "Implement the amendment",
       "type": "once",
-      "steps": [
-        "implement_changes",
-        "self_review",
-        "commit"
-      ],
+      "steps": ["implement_changes", "self_review", "commit"],
       "checks": {
         "build": {
           "command": "npm run build",
@@ -78,11 +60,7 @@
       "name": "Defend",
       "description": "Test the amendment",
       "type": "once",
-      "steps": [
-        "write_tests",
-        "run_tests",
-        "fix_failures"
-      ],
+      "steps": ["write_tests", "run_tests", "fix_failures"],
       "checks": {
         "tests": {
           "command": "npm test",
@@ -99,10 +77,7 @@
       "name": "Evaluate",
       "description": "Verify amendment meets requirements",
       "type": "once",
-      "steps": [
-        "verify_requirements",
-        "check_regressions"
-      ],
+      "steps": ["verify_requirements", "check_regressions"],
       "transition": {
         "on_complete": "review"
       }
@@ -112,10 +87,7 @@
       "name": "Review",
       "description": "Create review document and PR",
       "type": "once",
-      "steps": [
-        "create_tick_review",
-        "create_pr"
-      ],
+      "steps": ["create_tick_review", "create_pr"],
       "consultation": {
         "on": "review",
         "models": ["gemini", "codex"],

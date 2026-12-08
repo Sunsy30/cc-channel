@@ -1,10 +1,10 @@
-import type { Server } from '@modelcontextprotocol/sdk/server/index.js'
-import type { Config } from './config.js'
-import type { Forge } from './forge.js'
-import { formatNotification, pushNotification } from './notify.js'
+import type {Server} from '@modelcontextprotocol/sdk/server/index.js'
+import type {Config} from './config.js'
+import type {Forge} from './forge.js'
+import {formatNotification, pushNotification} from './notify.js'
 
 // Re-export for backward compatibility with existing imports
-export { runCommand } from './exec.js'
+export {runCommand} from './exec.js'
 
 export async function runStartupReconciliation(mcp: Server, config: Config, forge: Forge): Promise<void> {
   const startTime = Date.now()
@@ -13,7 +13,9 @@ export async function runStartupReconciliation(mcp: Server, config: Config, forg
   for (const branch of config.reconcileBranches) {
     const remaining = totalBudgetMs - (Date.now() - startTime)
     if (remaining <= 0) {
-      console.error(`[ci-channel] Startup reconciliation timed out after checking ${config.reconcileBranches.indexOf(branch)} of ${config.reconcileBranches.length} branches`)
+      console.error(
+        `[ci-channel] Startup reconciliation timed out after checking ${config.reconcileBranches.indexOf(branch)} of ${config.reconcileBranches.length} branches`
+      )
       break
     }
 
